@@ -190,7 +190,7 @@ function m3EqLblPos(placed){ var fnd=!!(M3.pins&&M3.pins.length);  /* 01/12 (don
   var ry=new M3.T.Raycaster(), ML=null, dir=new M3.T.Vector3(), NL=[];
   var onS=function(l){ v.copy(l.p).project(M3.cam); return v.z<1&&v.z>-1&&Math.abs(v.x)<1.02&&Math.abs(v.y)<1.02; };  /* 01/12 (dona): o que estiver visível na posição em que a maquete está, aparece (sem limite de raio) */
   L.forEach(function(l){ l.d2=l.p.distanceToSquared(cp); var was=l.nr; l.nr=(!walk||l.d2<3600)&&onS(l); if(l.nr){ NL.push(l); if(!was) l.hid=true; } });  /* oclusão: poucos por quadro (rodízio), para não pesar */
-  if(NL.length){ ML=M3.meshes.filter(function(m){ return m.visible && !(m.material&&m.material.transparent); }); var k0=M3.eqlRr||0, nk=Math.min(14,NL.length);
+  if(NL.length){ ML=M3.meshes.filter(function(m){ return m.visible; });  /* 01/12 (dona): mesmo com a maquete transparente, estruturas e paredes escondem o que está atrás (ex.: casa dos compressores só do outro lado) */ var k0=M3.eqlRr||0, nk=Math.min(14,NL.length);
     for(var j=0;j<nk;j++){ var l=NL[(k0+j)%NL.length], d=Math.sqrt(l.d2); dir.subVectors(l.p,cp).normalize(); ry.set(cp,dir); ry.far=Math.max(0,d-l.rr); l.hid=ML.length?ry.intersectObjects(ML,false).length>0:false; }
     M3.eqlRr=(k0+nk)%NL.length; } L.sort(function(a,b){ return a.d2-b.d2; });
   L.forEach(function(l){ var vis=l.nr && !l.hid && l.t!==cur && (!walk||l.d2<3600); if(vis){ v.copy(l.p).project(M3.cam); vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.02&&Math.abs(v.y)<1.02; }
