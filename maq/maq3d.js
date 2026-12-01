@@ -179,14 +179,20 @@ function m3EqLbls(){ var lb=m3Q('.m3-lb'); if(!lb) return []; var key=(M3.TG?1:0
   (M3.eql||[]).forEach(function(l){ if(l.el.parentNode) l.el.parentNode.removeChild(l.el); }); var L=[], seen={}, G=M3.TG;
   (ST.rows||[]).forEach(function(r){ var t=String((r&&r.e&&r.e.tag)||'').trim(); if(!t||seen[t]||(r.d&&r.d.status==='CANCELADO')) return; seen[t]=1; var top=null;
     var g=G&&G.t[t]; if(g){ var hw=G.how[g[6]]; if(hw==='sala'||hw==='area') return; }
-    var q=m3TP(t); if(q) top=q.c; else { var p=null; try{ p=m3TagPos(t); }catch(e){} if(p && (p.how==='modelo'||p.how==='planta')) top=p.c; }  /* 01/12 (dona): tag em cima do próprio equipamento (centro), não flutuando */
-    if(!top) return; var d=document.createElement('div'); d.className='m3-et0'; d.textContent=t; lb.insertBefore(d, lb.firstChild); L.push({el:d, t:t, p:new M3.T.Vector3(top[0],top[1],top[2]), w:0}); });
+    var q=m3TP(t), rr=0.5; if(q){ top=q.c; rr=Math.max(q.s[0],q.s[1],q.s[2])/2; } else { var p=null; try{ p=m3TagPos(t); }catch(e){} if(p && (p.how==='modelo'||p.how==='planta')){ top=p.c; rr=Math.max(p.s[0],p.s[1],p.s[2])/2; } }  /* 01/12 (dona): tag em cima do próprio equipamento (centro), não flutuando */
+    if(!top) return; var d=document.createElement('div'); d.className='m3-et0'; d.textContent=t; lb.insertBefore(d, lb.firstChild); L.push({el:d, t:t, p:new M3.T.Vector3(top[0],top[1],top[2]), w:0, rr:rr+0.6}); });
   M3.eqlK=key; return (M3.eql=L); }
 function m3EqLblPos(placed){ var fnd=!!(M3.pins&&M3.pins.length);  /* 01/12 (dona): tags só aparecem quando há um equipamento pesquisado; na maquete normal, sem poluição */
   if(!fnd){ if(M3.eqlOn){ (M3.eql||[]).forEach(function(l){ l.el.style.visibility='hidden'; }); M3.eqlOn=false; } return; } M3.eqlOn=true; var L=m3EqLbls(); if(!L.length) return; var W=M3.W, H=M3.H, v=new M3.T.Vector3(), cp=M3.cam.position, cur=M3.curTag, walk=M3.nav==='walk', P=(placed||[]).slice(), lb=m3Q('.m3-lb');
   if(lb) lb.classList.toggle('m3-fnd', !!(M3.pins&&M3.pins.length));
-  L.forEach(function(l){ l.d2=l.p.distanceToSquared(cp); }); L.sort(function(a,b){ return a.d2-b.d2; });
-  L.forEach(function(l){ var vis=l.t!==cur && (!walk||l.d2<3600); if(vis){ v.copy(l.p).project(M3.cam); vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.02&&Math.abs(v.y)<1.02; }
+  /* 01/12 (dona): só os equipamentos perto do pesquisado (raio de 30 m) e que estão à vista (os escondidos atrás de colunas/estruturas aparecem ao girar) */
+  var PN=M3.pins.map(function(p){ return p.at; }), R2=900, near=function(l){ return PN.some(function(a){ var dx=l.p.x-a.x, dz=l.p.z-a.z, dy=l.p.y-a.y; return dx*dx+dz*dz<=R2 && Math.abs(dy)<25; }); };
+  var ry=new M3.T.Raycaster(), ML=null, dir=new M3.T.Vector3(), NL=[];
+  L.forEach(function(l){ l.d2=l.p.distanceToSquared(cp); var was=l.nr; l.nr=near(l); if(l.nr){ NL.push(l); if(!was) l.hid=true; } });  /* oclusão: poucos por quadro (rodízio), para não pesar */
+  if(NL.length){ ML=M3.meshes.filter(function(m){ return m.visible && !(m.material&&m.material.transparent); }); var k0=M3.eqlRr||0, nk=Math.min(6,NL.length);
+    for(var j=0;j<nk;j++){ var l=NL[(k0+j)%NL.length], d=Math.sqrt(l.d2); dir.subVectors(l.p,cp).normalize(); ry.set(cp,dir); ry.far=Math.max(0,d-l.rr); l.hid=ML.length?ry.intersectObjects(ML,false).length>0:false; }
+    M3.eqlRr=(k0+nk)%NL.length; } L.sort(function(a,b){ return a.d2-b.d2; });
+  L.forEach(function(l){ var vis=l.nr && !l.hid && l.t!==cur && (!walk||l.d2<3600); if(vis){ v.copy(l.p).project(M3.cam); vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.02&&Math.abs(v.y)<1.02; }
     if(vis){ var x=(v.x+1)/2*W, y=(1-v.y)/2*H, w=l.w||(l.w=l.el.offsetWidth||40), r=[x-w/2-1,y-6,x+w/2+1,y+6]; vis=!P.some(function(q){ return r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]; }); if(vis){ P.push(r); l.el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%)'; } }
     l.el.style.visibility=vis?'visible':'hidden'; }); }
 /* fluxos: processo (cru → produtos) e energia (SE-1200 → motores) */
