@@ -188,7 +188,8 @@ function m3EqLblPos(placed){ var fnd=!!(M3.pins&&M3.pins.length);  /* 01/12 (don
   /* 01/12 (dona): só os equipamentos perto do pesquisado (raio de 30 m, que cresce ao afastar a câmera — até 150 m) e que estão à vista (os escondidos atrás de colunas/estruturas aparecem ao girar) */
   var Rz=M3.nav==='walk'?30:Math.max(30,Math.min(150,(M3.ctl&&M3.ctl.r||40)*0.7)), PN=M3.pins.map(function(p){ return p.at; }), R2=Rz*Rz, near=function(l){ return PN.some(function(a){ var dx=l.p.x-a.x, dz=l.p.z-a.z, dy=l.p.y-a.y; return dx*dx+dz*dz<=R2 && Math.abs(dy)<Math.max(25,Rz); }); };
   var ry=new M3.T.Raycaster(), ML=null, dir=new M3.T.Vector3(), NL=[];
-  L.forEach(function(l){ l.d2=l.p.distanceToSquared(cp); var was=l.nr; l.nr=near(l); if(l.nr){ NL.push(l); if(!was) l.hid=true; } });  /* oclusão: poucos por quadro (rodízio), para não pesar */
+  var onS=function(l){ v.copy(l.p).project(M3.cam); return v.z<1&&v.z>-1&&Math.abs(v.x)<1.02&&Math.abs(v.y)<1.02; };  /* 01/12 (dona): o que estiver visível na posição em que a maquete está, aparece (sem limite de raio) */
+  L.forEach(function(l){ l.d2=l.p.distanceToSquared(cp); var was=l.nr; l.nr=(!walk||l.d2<3600)&&onS(l); if(l.nr){ NL.push(l); if(!was) l.hid=true; } });  /* oclusão: poucos por quadro (rodízio), para não pesar */
   if(NL.length){ ML=M3.meshes.filter(function(m){ return m.visible && !(m.material&&m.material.transparent); }); var k0=M3.eqlRr||0, nk=Math.min(14,NL.length);
     for(var j=0;j<nk;j++){ var l=NL[(k0+j)%NL.length], d=Math.sqrt(l.d2); dir.subVectors(l.p,cp).normalize(); ry.set(cp,dir); ry.far=Math.max(0,d-l.rr); l.hid=ML.length?ry.intersectObjects(ML,false).length>0:false; }
     M3.eqlRr=(k0+nk)%NL.length; } L.sort(function(a,b){ return a.d2-b.d2; });
