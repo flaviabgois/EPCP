@@ -789,7 +789,7 @@ function m3ClsTick(t){ var m=M3.clsM, L=M3.clsL||[], col=M3.T&&new M3.T.Color(),
 /* 15/12 (dona): ILUMINAÇÃO NA MAQUETE — piloto pipe-rack (CHZ-226 fl.1-3) e cable-rack (CHZ-228). Luminárias das plantas encaixadas no modelo pelos eixos
    (A…Z, 4/5, cable-rack 1/1A e A1…A9; conferido pelos painéis ±1–2 m) e presas à luminária do modelo mais próxima (212 de 251 a menos de 2,5 m).
    Noite: instalada acende (brilho + luz no piso + luz real perto da câmera), não instalada vermelha, em programação azul cintilante, em andamento âmbar; tomada não acende — verde se instalada. */
-var M3_IL_URL='maq/ilum3d.json?v=23';
+var M3_IL_URL='maq/ilum3d.json?v=24';
 var M3_IL_TS={g:'Acesas',y:'Andamento',b:'Programação',r:'Não instaladas','':'Sem info'};
 var M3_IL_COR={g:'#FFD98A',y:'#FFB020',b:'#2F8CFF',r:'#EF4444','':'#94A3B8'}, M3_IL_TX={g:'Instalada (acesa)',y:'Em andamento',b:'Em programação',r:'Não instalada','':'Sem informação no SCON'};
 function m3IlSt(code){ try{ return (window.__ilSt&&window.__ilSt(code))||{st:''}; }catch(e){ return {st:''}; } }
@@ -848,9 +848,17 @@ function m3IlAreas(D){ var A={}, ord=[]; (D.dw||[]).forEach(function(w){ w.pids.
 function m3IlPct(av){ return (Math.round(av.p*1000)/10).toLocaleString('pt-BR',{minimumFractionDigits:1}); }
 function m3IlCor(p){ return p>=0.995?'#7CFFB2':p>=0.4?'#FFD98A':'#FF8A8A'; }
 function m3IlSelPids(){ return [].slice.call(M3.st.querySelectorAll('[data-ilf]:checked')).map(function(i){ return i.getAttribute('data-ilf'); }); }
+function m3IlEtqTxt(o){ var D=M3.ilD||{}, k=(D.tp||{})[o.c]||'', m=String(o.w||'').match(/(\d+(?:[.,]\d+)?)\s*W/i), pw=m?m[1]+'W':'', wn=m?parseFloat(m[1]):0;
+  /* projetor pela legenda das plantas: JEI (forno) LED 185 W; CHZ LED 250 W / 400 W. Emergência (circuito PLE) prevalece */ if(!k && wn && wn>=(/jei/.test(o.pid||'')?185:250)) k='P'; if(pw&&o.n>1&&k==='P') pw=o.n+'x'+pw; if(!pw&&!k) return ''; return k?(pw?k+'-'+pw:k):pw; }
+function m3IlEtiq(L){ var T=M3.T; if(!L.length) return; M3.ilEtqM=M3.ilEtqM||{};
+  var mat=function(t){ if(M3.ilEtqM[t]) return M3.ilEtqM[t]; var cv=document.createElement('canvas'); cv.width=256; cv.height=256; var g=cv.getContext('2d');
+    g.fillStyle='#EF4444'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.lineWidth=8; g.strokeStyle='#ffffff'; g.stroke();
+    var fs=t.length<=4?96:t.length<=6?74:t.length<=8?58:46; g.fillStyle='#ffffff'; g.font='800 '+fs+'px Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,128,134);
+    var tx=new T.CanvasTexture(cv); tx.anisotropy=4; var mt=new T.SpriteMaterial({map:tx, transparent:true, depthWrite:false}); M3.ilEtqM[t]=mt; return mt; };
+  L.forEach(function(o){ var t=m3IlEtqTxt(o); if(!t) return; var sp=new T.Sprite(mat(t)); sp.position.set(o.p[0],o.p[1]+0.05,o.p[2]); sp.scale.set(1.25,1.25,1); sp.renderOrder=24; sp.userData.il=1; M3.S.add(sp); M3.ilObj.push(sp); }); }
 function m3IlFocusSel(){ var P=m3IlSelPids(); if(!P.length||!M3.ilD) return; var lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9], n=0; M3.ilD.L.forEach(function(r){ if(P.indexOf(r[7])<0) return; n++; for(var k=0;k<3;k++){ lo[k]=Math.min(lo[k],r[1+k]); hi[k]=Math.max(hi[k],r[1+k]); } }); if(n) try{ m3FocusBox([lo,hi]); M3.selBox.visible=false; }catch(e){} }
 async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelector('.m3-ilh');
-  if(!on){ if(!M3.ilKeepSel){ M3.ilSelP=null; M3.ilCirc=null; if(M3.eqSo) m3EqSo(false); } (M3.glow||[]).forEach(function(sp){ sp.visible=true; }); if(M3.pts) M3.pts.visible=true; var lbx=M3.st&&M3.st.querySelector('.m3-illbl'); if(lbx) lbx.remove(); M3.ilA=null; M3.il=false; M3.ilTour=null; (M3.ilObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.ilObj=[]; (M3.ilPL||[]).forEach(function(l){ M3.S.remove(l); }); M3.ilPL=[]; m3IlRoute(null); if(M3.ilPn){ M3.S.remove(M3.ilPn); M3.ilPn=null; } if(M3.ilSel){ M3.S.remove(M3.ilSel); if(M3.ilSel.geometry) M3.ilSel.geometry.dispose(); M3.ilSel=null; }   /* 16/12: ao sair da Iluminação não fica nada do circuito na maquete */ if(hd) hd.remove(); try{ m3VO(); }catch(e){} try{ m3IlForno(false); }catch(e){} m3IlNight(false); if(M3.el) M3.el.classList.remove('m3-ilon'); return; }
+  if(!on){ if(!M3.ilKeepSel){ M3.ilSelP=null; M3.ilCirc=null; if(M3.eqSo) m3EqSo(false); } (M3.glow||[]).forEach(function(sp){ sp.visible=true; }); if(M3.pts) M3.pts.visible=true; var lbx=M3.st&&M3.st.querySelector('.m3-illbl'); if(lbx) lbx.remove(); M3.ilA=null; M3.il=false; M3.ilTour=null; (M3.ilObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry&&!o.isSprite) o.geometry.dispose(); }); M3.ilObj=[]; (M3.ilPL||[]).forEach(function(l){ M3.S.remove(l); }); M3.ilPL=[]; m3IlRoute(null); if(M3.ilPn){ M3.S.remove(M3.ilPn); M3.ilPn=null; } if(M3.ilSel){ M3.S.remove(M3.ilSel); if(M3.ilSel.geometry) M3.ilSel.geometry.dispose(); M3.ilSel=null; }   /* 16/12: ao sair da Iluminação não fica nada do circuito na maquete */ if(hd) hd.remove(); try{ m3VO(); }catch(e){} try{ m3IlForno(false); }catch(e){} m3IlNight(false); if(M3.el) M3.el.classList.remove('m3-ilon'); return; }
   if(M3.cls) m3ClsSet(''); m3StopTour(); M3.il=true; if(M3.el) M3.el.classList.add('m3-ilon');
   var D=M3.ilD; if(!D){ try{ var r=await fetch(M3_IL_URL); D=M3.ilD=await r.json(); }catch(e){ D=null; } } if(!D||!M3.il){ M3.il=false; return; }
   if(M3.xr){ M3.xr=false; m3Ui(); m3Mats(); } var DIA=(!!M3.ilDia||!!M3.ilCirc)&&!M3.ilAll;   /* circuito filtrado: sem luz, luminárias na cor da situação (verde instalada, vermelho não) */ m3IlNight(!DIA); (M3.glow||[]).forEach(function(sp){ sp.visible=!DIA; }); if(M3.pts) M3.pts.visible=!DIA;   /* luzes apagadas: nada brilhando (nem o fogo dos fornos) */ try{ m3IlForno(true); }catch(e){}
@@ -858,7 +866,7 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
   /* 16/12 (dona): com áreas/folhas marcadas, só elas aparecem acesas na maquete */
   var SELP=(M3.ilSelP&&M3.ilSelP.length&&!M3.ilAll)?M3.ilSelP:null;
   var CIR=M3.ilAll?null:M3.ilCirc;   /* circuito filtrado: só as luminárias dele acesas */
-  M3.ilL=D.L.filter(function(a){ return (!SELP||SELP.indexOf(a[7])>=0) && (!CIR||a[0]===CIR); }).map(function(a){ var st=M3.ilAll?'g':(m3IlSt(a[0]).st||''); return {c:a[0], p:[a[1],a[2],a[3]], n:a[4], w:a[5], tom:!!a[6], st:st}; });
+  M3.ilL=D.L.filter(function(a){ return (!SELP||SELP.indexOf(a[7])>=0) && (!CIR||a[0]===CIR); }).map(function(a){ var st=M3.ilAll?'g':(m3IlSt(a[0]).st||''); return {c:a[0], p:[a[1],a[2],a[3]], n:a[4], w:a[5], tom:!!a[6], st:st, pid:a[7]}; });
   /* 16/12 (dona): luminárias que existem no modelo e não têm ponto na planta — na visão de entrega acendem; no status real ficam cinza (sem informação) */
   var MX=((SELP||CIR)?[]:(D.mx||[])).map(function(p){ return {c:'', p:p, n:1, w:'', tom:false, st:M3.ilAll?'g':'mx'}; }); M3.ilMx=MX.length;
   M3.ilL.forEach(function(o){ if(o.tom){ tom.push(o); if(o.st==='g') NT.g+=o.n; else NT.o+=o.n; return; } by[o.st].push(o); N[o.st]+=o.n; });
@@ -878,6 +886,8 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
       all.forEach(function(e,i){ q5.makeTranslation(e[0].p[0],e[0].p[1],e[0].p[2]); sm.setMatrixAt(i,q5); c5.set(DC[e[1]]); sm.setColorAt(i,c5); }); sm.instanceMatrix.needsUpdate=true; if(sm.instanceColor) sm.instanceColor.needsUpdate=true; sm.renderOrder=22; M3.S.add(sm); M3.ilObj.push(sm);
       ['g','y','b','r',''].forEach(function(k){ if(!by[k].length) return; var P5=[]; by[k].forEach(function(o){ P5.push(o.p[0],o.p[1],o.p[2]); }); var g5=new T.BufferGeometry(); g5.setAttribute('position', new T.BufferAttribute(new Float32Array(P5),3));
         var m5=new T.Points(g5, new T.PointsMaterial({size:6, color:new T.Color(DC[k]), sizeAttenuation:false, depthWrite:false})); m5.renderOrder=23; m5.frustumCulled=false; M3.S.add(m5); M3.ilObj.push(m5); }); }
+    /* 16/12 (dona): luminária não instalada (bolinha vermelha) com a etiqueta do tipo e da potência — E-20W (emergência: circuito PLE), P-250W (projetor), LT-60W (luz de topo); demais só a potência */
+    try{ m3IlEtiq(by.r||[]); }catch(e){}
     M3.ilRed=null; M3.ilBlue=null; M3.ilHalo=null; M3.ilHaloD=null; M3.ilFloor=null;
   } else {
   M3.ilHalo=pts(gS, M3_IL_COR.g, CIR?2.4:7, 1); M3.ilHaloD=pts(gD, M3_IL_COR.g, CIR?2.4:5, 1);   /* com circuito filtrado o brilho fica pequeno para não esconder o encaminhamento */ pts(by.g, '#FFF6DA', 2.2, 1);   /* halo + núcleo das acesas */
