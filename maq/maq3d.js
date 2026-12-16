@@ -543,8 +543,72 @@ function m3EscSet(e){ M3.esc=e||'maq'; var w=M3.el; if(!w) return; var sel=w.que
   var nt=w.querySelector('.m3-escnt'); if(nt) nt.remove();
   if(M3.esc==='il' && !M3.il) m3IlSet(true);
   if(M3.esc==='eq' && !M3.cls) m3ClsSet('*');
-  if(M3.esc==='inf'||M3.esc==='spda'){ var d=document.createElement('div'); d.className='m3-clsh m3-escnt'; d.innerHTML='<div class="m3-clsh-t"><b>'+(M3.esc==='inf'?'🛤 Infraestrutura':'⚡ SPDA e aterramento')+'</b><span class="m3-clsh-s">'+(M3.esc==='inf'?'eletrodutos, leitos e bandejas pintados pelo avanço — em preparação':'malha de aterramento, descidas e captores — em preparação')+'</span></div>'; M3.st&&M3.st.appendChild(d); }
+  if(M3.esc!=='inf' && M3.inf) m3InfSet(false);
+  if(M3.esc==='inf' && !M3.inf) m3InfSet(true);
+  if(M3.esc==='spda'){ var d=document.createElement('div'); d.className='m3-clsh m3-escnt'; d.innerHTML='<div class="m3-clsh-t"><b>⚡ SPDA e aterramento</b><span class="m3-clsh-s">malha de aterramento, descidas e captores — em preparação</span></div>'; M3.st&&M3.st.appendChild(d); }
   try{ m3LabelsTxt(); }catch(e){} }
+/* ===== 15/12 (dona): escopo INFRAESTRUTURA — leitos/bandejas da maquete pintados pelo avanço do desenho/folha no SCON (PPU-INFRA-ELETRICA).
+   Folhas de força do pipe-rack: CHZ-201 (eixos A–H), 202 (H–Q), 203 (P–Z); FL1 = nível 3 (EL 112000), FL2 = nível 2, FL3 = nível 1; fora do pipe-rack: 202/203 FL4, 201 FL1.
+   CHZ-268 = acima da EL 112250 (air coolers) · CHZ-266 = casa dos compressores. Bandejas da SE-1200/cable-rack (CHZ-207) e do forno não têm item no SCON → cinza. */
+var M3_INF_RX=/^(B\d+|C\d+)-1200|ELETROCALHA|LEITO|BANDEJAMENTO|ELETRODUTO/i;
+var M3_INF_COR={ok:'#2ECC71',and:'#FFC107',prog:'#2F8CFF',no:'#EF4444',sem:'#EF4444','':'#22A06B'}, M3_INF_TX={ok:'Concluído',and:'Em andamento',prog:'Em programação',no:'Não iniciado','':'Existente (já lançada)'};   /* dona 15/12: bandejas sem item no SCON eram existentes na unidade — consideradas lançadas */
+var M3_INF_FL={'201':3,'202':4,'203':4};
+var M3_INF_NM={'201':'Pipe-rack eixos A a H','202':'Pipe-rack eixos H a Q','203':'Pipe-rack eixos P a Z','268':'Pipe-rack EL 112250 e acima','266':'Casa dos compressores'};
+var M3_INF_NV={1:'nível 3 · EL 112000',2:'nível 2',3:'nível 1 · EL 113320',4:'fora do pipe-rack'};
+function m3InfKey(x,y,z){
+  if(z>-165.4 || x<100 || x>205) return '';
+  var d=z>-228.9?'201':(z>-287.4?'202':'203');
+  if(x>139&&x<156.5&&y>28.6) return '268';
+  if(x>139&&x<156.5&&y>25.4) return d+'|'+(y<26.35?1:(y<27.0?2:3));
+  if(x>112&&x<142&&z>-278&&z<-243&&y<25.4) return '266';
+  if(x>156.5&&z>-232&&z<-200) return '';
+  return d+'|'+(d==='201'?1:4); }
+function m3InfComps(k){ if(!k) return []; if(k==='268') return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-268-FL1-2','PPU-INFRA-ELETRICA-ELD-700-CHZ-268-FL2-2']; if(k==='266') return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-266'];
+  var a=k.split('|'); return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-'+a[0]+'-FL'+a[1]+'-'+M3_INF_FL[a[0]]]; }
+function m3InfLbl(k){ if(k==='268'||k==='266') return 'CHZ-'+k+' · '+M3_INF_NM[k]; var a=k.split('|'); return 'CHZ-'+a[0]+' folha '+a[1]+' · '+M3_INF_NM[a[0]]+' · '+M3_INF_NV[a[0]==='201'&&a[1]==='1'?1:+a[1]]; }
+function m3InfSt(k, MP){ var C=m3InfComps(k), q=0, ex=0, ks={}, et={}; C.forEach(function(c){ var o=MP&&MP[c]; if(!o) return; q+=o.q; ex+=Math.min(o.ex,o.q); ks[o.k]=1; (o.et||[]).forEach(function(e){ var t=et[e[0]]||(et[e[0]]=[0,0]); t[0]+=e[1]; t[1]+=e[2]; }); });
+  if(!q&&!Object.keys(ks).length) return {k:'', q:0, ex:0, p:0, et:et};
+  var p=0, n=0; Object.keys(et).forEach(function(d){ var t=et[d]; if(t[1]){ p+=Math.min(1,t[0]/t[1]); n++; } }); p=n?p/n:(q?ex/q:0);
+  var kk=p>=0.999?'ok':(p>0?'and':(ks.prog?'prog':'no')); return {k:kk, q:q, ex:ex, p:p, et:et}; }
+function m3InfSet(on){ var T=M3.T, A=M3.A, M=M3.M; if(!M3.ok) return; var hd=M3.st.querySelector('.m3-infh');
+  if(!on){ M3.inf=false; (M3.infObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.infObj=[]; if(hd) hd.remove(); if(M3.infXr0!=null){ M3.xr=M3.infXr0; M3.infXr0=null; try{ m3Ui(); m3Mats(); }catch(e){} } try{ m3VO(); }catch(e){} return; }
+  M3.inf=true; if(M3.infXr0==null){ M3.infXr0=!!M3.xr; M3.xr=true; try{ m3Ui(); m3Mats(); }catch(e){} }
+  var MP=null; try{ MP=window.__infMap&&window.__infMap(); }catch(e){ MP=null; }
+  if(!M3.infIx){ var own=[]; M.owners.forEach(function(n,i){ if(M3_INF_RX.test(String(n))) own[i]=1; }); var by={};
+    var add=function(k,ar){ (by[k]=by[k]||[]).push(ar); };
+    for(var i=0;i<A.boxo.length;i++) if(own[A.boxo[i]]){ var a=m3Dq(A.box,i*6), b=m3Dq(A.box,i*6+3); add(m3InfKey((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2), ['b',a,b]); }
+    for(i=0;i<A.cylo.length;i++) if(own[A.cylo[i]]){ var a2=m3Dq(A.cyl,i*6), b2=m3Dq(A.cyl,i*6+3); add(m3InfKey((a2[0]+b2[0])/2,(a2[1]+b2[1])/2,(a2[2]+b2[2])/2), ['c',a2,b2,A.cylr[i]/1000]); }
+    M3.infIx=by; }
+  (M3.infObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.infObj=[];
+  var keys=Object.keys(M3.infIx), S={}, box=new T.BoxGeometry(1,1,1), cy=new T.CylinderGeometry(1,1,1,8,1), m4=new T.Matrix4(), q=new T.Quaternion(), up=new T.Vector3(0,1,0), d=new T.Vector3(), p=new T.Vector3(), sc=new T.Vector3(), col=new T.Color();
+  keys.forEach(function(k){ S[k]=m3InfSt(k,MP); });
+  var nb=0, nc=0; keys.forEach(function(k){ M3.infIx[k].forEach(function(e){ if(e[0]==='b') nb++; else nc++; }); });
+  var mat=new T.MeshLambertMaterial({color:0xffffff}), mb=new T.InstancedMesh(box, mat, Math.max(1,nb)), mc=new T.InstancedMesh(cy, mat, Math.max(1,nc)), ib=0, ic=0;
+  mb.userData.k=[]; mc.userData.k=[];
+  keys.forEach(function(k){ col.set(M3_INF_COR[S[k].k]); M3.infIx[k].forEach(function(e){ var a=e[1], b=e[2];
+    if(e[0]==='b'){ m4.makeScale(Math.max(b[0]-a[0],0.04)+0.03,Math.max(b[1]-a[1],0.04)+0.03,Math.max(b[2]-a[2],0.04)+0.03); m4.setPosition((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); mb.setMatrixAt(ib,m4); mb.setColorAt(ib,col); mb.userData.k[ib]=k; ib++; }
+    else { d.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]); var len=Math.max(d.length(),0.01); d.divideScalar(len); q.setFromUnitVectors(up,d); p.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); sc.set(e[3]+0.02,len,e[3]+0.02); m4.compose(p,q,sc); mc.setMatrixAt(ic,m4); mc.setColorAt(ic,col); mc.userData.k[ic]=k; ic++; } }); });
+  [mb,mc].forEach(function(m){ m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; m.renderOrder=12; M3.S.add(m); M3.infObj.push(m); });
+  /* painel lateral: avanço geral + lista por desenho/folha */
+  var L=keys.filter(function(k){ return k; }).sort(function(a,b){ return a.localeCompare(b); }), tq=0, tex=0, pw=0, pn=0;
+  L.forEach(function(k){ var s=S[k]; tq+=s.q; tex+=s.ex; if(s.q){ pw+=s.p*s.q; pn+=s.q; } });
+  var pc=pn?Math.round(pw/pn*1000)/10:0, f1=function(v){ return (Math.round(v*10)/10).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}); };
+  if(!hd){ hd=document.createElement('div'); hd.className='m3-clsh m3-ilh m3-infh'; M3.st.appendChild(hd); }
+  var cnt={ok:0,and:0,prog:0,no:0,'':0}; keys.forEach(function(k){ cnt[k?S[k].k:'']+=M3.infIx[k].length; });
+  hd.innerHTML='<div class="m3-clsh-t"><b>🛤 Infraestrutura · leitos e bandejas</b><span class="m3-clsh-p" style="color:#FFD98A" title="Média das etapas (montagem, tampas, aterramento) das folhas que aparecem na maquete, ponderada pelos metros do SCON">'+f1(pc)+'%</span><button type="button" data-m3infx title="Sair">✕</button></div>'+
+    '<div class="m3-clsh-l">'+['ok','and','prog','no',''].map(function(k){ return '<span><i style="background:'+M3_INF_COR[k]+'"></i>'+M3_INF_TX[k]+'</span>'; }).join('')+'</div>'+
+    '<div class="m3-ildw">'+L.map(function(k){ var s=S[k], et=Object.keys(s.et).map(function(d){ return d.replace(/\s*\(.*$/,'')+': '+f1(s.et[d][1]?Math.min(100,s.et[d][0]/s.et[d][1]*100):0)+'%'; }).join(' · ');
+      return '<label class="m3-dwc" title="'+esc(et)+'"><input type="checkbox" data-infk="'+esc(k)+'"><span><b style="color:'+M3_INF_COR[s.k]+'">'+(s.q?f1(s.p*100)+'%':'—')+'</b> · <b>'+esc(m3InfLbl(k))+'</b>'+(s.q?' · '+Math.round(s.q).toLocaleString('pt-BR')+' m':'')+(et?'<br><small>'+esc(et)+'</small>':'')+'</span></label>'; }).join('')+'</div>';
+  hd.querySelector('[data-m3infx]').onclick=function(ev){ ev.stopPropagation(); m3EscSet('maq'); };
+  hd.querySelectorAll('[data-infk]').forEach(function(cb){ cb.onchange=function(){ var sel={}; hd.querySelectorAll('[data-infk]:checked').forEach(function(c){ sel[c.getAttribute('data-infk')]=1; }); m3InfFocus(sel); }; });
+  try{ m3VO(); }catch(e){} m3Fly(new T.Vector3(140,22,-250), 210, -0.9, 1.0); }
+/* marcar folhas: as demais ficam apagadas e a câmera vai para as marcadas */
+function m3InfFocus(sel){ var T=M3.T, any=Object.keys(sel).length, col=new T.Color(), lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9];
+  var MP=null; try{ MP=window.__infMap&&window.__infMap(); }catch(e){}
+  (M3.infObj||[]).forEach(function(m){ var K=m.userData.k||[], mm=new T.Matrix4(), v=new T.Vector3(); for(var i=0;i<K.length;i++){ var k=K[i], on=!any||sel[k]; col.set(on?M3_INF_COR[m3InfSt(k,MP).k]:'#1E293B'); m.setColorAt(i,col);
+      if(on&&any){ m.getMatrixAt(i,mm); v.setFromMatrixPosition(mm); lo=[Math.min(lo[0],v.x),Math.min(lo[1],v.y),Math.min(lo[2],v.z)]; hi=[Math.max(hi[0],v.x),Math.max(hi[1],v.y),Math.max(hi[2],v.z)]; } }
+    if(m.instanceColor) m.instanceColor.needsUpdate=true; });
+  if(any&&lo[0]<1e9){ try{ m3FocusBox([lo,hi]); M3.selBox.visible=false; }catch(e){} } }
 (function(){ var st=document.createElement('style'); st.textContent='.m3w:not([data-esc="ccm"]) .m3-only-ccm{display:none!important}.m3w:not([data-esc="eq"]) .m3-only-eq{display:none!important}.m3-esc{height:34px;border-radius:10px;border:1px solid rgba(20,54,93,.25);padding:0 10px;font-weight:700;font-size:13.5px;background:#14365D;color:#fff;cursor:pointer}html:not(.m3-esc-ccm) .mq-hero,html:not(.m3-esc-ccm) .mq-tl,html:not(.m3-esc-ccm) .mq-out,html:not(.m3-esc-ccm) .mq-side,html:not(.m3-esc-ccm) .mq-leg,html:not(.m3-esc-ccm) .mq-bar .mq-lg,html:not(.m3-esc-ccm) .mq-bar .pf-sub{display:none!important}'; document.head.appendChild(st);
   document.addEventListener('change', function(ev){ var t=ev.target&&ev.target.closest&&ev.target.closest('[data-m3esc]'); if(t) m3EscSet(t.value); }); })();
 
@@ -666,7 +730,7 @@ var M3_IL_TS={g:'Acesas',y:'Andamento',b:'Programação',r:'Não instaladas','':
 var M3_IL_COR={g:'#FFD98A',y:'#FFB020',b:'#2F8CFF',r:'#EF4444','':'#94A3B8'}, M3_IL_TX={g:'Instalada (acesa)',y:'Em andamento',b:'Em programação',r:'Não instalada','':'Sem informação no SCON'};
 function m3IlSt(code){ try{ return (window.__ilSt&&window.__ilSt(code))||{st:''}; }catch(e){ return {st:''}; } }
 function m3IlNight(on){ var S=M3.S, T=M3.T; if(!S) return;
-  S.traverse(function(o){ if(o.isLight && !o.userData.il){ if(o.userData.i0==null) o.userData.i0=o.intensity; o.intensity=on?o.userData.i0*0.18:o.userData.i0; } });
+  S.traverse(function(o){ if(o.isLight && !o.userData.il){ if(o.userData.i0==null) o.userData.i0=o.intensity; o.intensity=on?o.userData.i0*0.24:o.userData.i0; } });
   if(on){ M3.ilBg=[S.background, S.fog]; S.background=new T.Color(0x02060d); S.fog=new T.Fog(0x02060d, 120, 700); M3.ground.material.color.set(0x05101c); }
   else { m3Mats(); } }
 /* forno com paredes transparentes no escopo Iluminação (dona 15/12: ver as luminárias acesas lá dentro) */
@@ -694,10 +758,10 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
   /* densidade: onde há muitas luminárias juntas (forno, plataformas) o brilho somado estourava — halo e luz no piso menores */
   by.g.forEach(function(o){ var n=0; by.g.forEach(function(q){ var dx=q.p[0]-o.p[0], dy=q.p[1]-o.p[1], dz=q.p[2]-o.p[2]; if(dx*dx+dy*dy+dz*dz<36) n+=q.n; }); o.dn=n; });
   var gS=by.g.filter(function(o){ return o.dn<4; }), gD=by.g.filter(function(o){ return o.dn>=4; });
-  M3.ilHalo=pts(gS, M3_IL_COR.g, 7, 1); M3.ilHaloD=pts(gD, M3_IL_COR.g, 3.6, 0.8); pts(by.g, '#FFF6DA', 2.2, 1);   /* halo + núcleo das acesas */
+  M3.ilHalo=pts(gS, M3_IL_COR.g, 7, 1); M3.ilHaloD=pts(gD, M3_IL_COR.g, 5, 1); pts(by.g, '#FFF6DA', 2.2, 1);   /* halo + núcleo das acesas */
   /* luz no piso / na estrutura abaixo de cada luminária acesa */
-  if(by.g.length){ var cg=new T.CircleGeometry(1,24); cg.rotateX(-Math.PI/2); var pm=new T.InstancedMesh(cg, new T.MeshBasicMaterial({map:M3.tex, color:new T.Color('#FFC86B'), transparent:true, opacity:0.55, depthWrite:false, blending:T.AdditiveBlending}), by.g.length), q=new T.Matrix4();
-    by.g.forEach(function(o,i){ var y0=o.p[1]>M3.gy+6?o.p[1]-3.2:M3.gy+0.06, k=Math.max(2.2, 7/Math.sqrt(Math.max(1,o.dn))); q.makeScale(k,1,k); q.setPosition(o.p[0], y0, o.p[2]); pm.setMatrixAt(i,q); }); pm.instanceMatrix.needsUpdate=true; pm.renderOrder=20; pm.frustumCulled=false; M3.S.add(pm); M3.ilObj.push(pm); M3.ilFloor=pm; }
+  if(by.g.length){ var cg=new T.CircleGeometry(1,24); cg.rotateX(-Math.PI/2); var pm=new T.InstancedMesh(cg, new T.MeshBasicMaterial({map:M3.tex, color:new T.Color('#FFC86B'), transparent:true, opacity:0.62, depthWrite:false, blending:T.AdditiveBlending}), by.g.length), q=new T.Matrix4();
+    by.g.forEach(function(o,i){ var y0=o.p[1]>M3.gy+6?o.p[1]-3.2:M3.gy+0.06, k=Math.max(3.4, 7/Math.pow(Math.max(1,o.dn),0.3)); q.makeScale(k,1,k); q.setPosition(o.p[0], y0, o.p[2]); pm.setMatrixAt(i,q); }); pm.instanceMatrix.needsUpdate=true; pm.renderOrder=20; pm.frustumCulled=false; M3.S.add(pm); M3.ilObj.push(pm); M3.ilFloor=pm; }
   pts(by.y, M3_IL_COR.y, 3.2, 0.9); M3.ilRed=pts(by.r, '#C0393B', 1.6, 0.75); M3.ilRed.material.blending=T.NormalBlending; pts(by[''], M3_IL_COR[''], 2, 0.6); M3.ilBlue=pts(by.b, M3_IL_COR.b, 4, 1);
   /* tomadas: cubinho verde (instalada) ou vermelho — não acendem */
   if(tom.length){ var tm=new T.InstancedMesh(new T.BoxGeometry(0.6,0.6,0.6), new T.MeshBasicMaterial({color:0xffffff}), tom.length), q2=new T.Matrix4(), cc=new T.Color();
@@ -806,7 +870,7 @@ function m3IlTick(t){ var cam=M3.cam, T=M3.T;
     else { var e=0.5*u+0.5*u*u*(3-2*u); cam.position.copy(TR.cP.getPointAt(e)); var lk=TR.cL.getPointAt(Math.min(1,e+0.01)); if(!M3.ilLk) M3.ilLk=lk.clone(); M3.ilLk.lerp(lk,0.08); cam.lookAt(M3.ilLk); } }
   /* 10 luzes reais nas acesas mais próximas da câmera */
   var L=M3.ilOn||[], P=cam.position, best=L.map(function(o,i){ var dx=o.p[0]-P.x, dy=o.p[1]-P.y, dz=o.p[2]-P.z; return [dx*dx+dy*dy+dz*dz,i]; }).sort(function(a,b){ return a[0]-b[0]; }).slice(0,(M3.ilPL||[]).length);
-  (M3.ilPL||[]).forEach(function(l,i){ var b=best[i]; if(!b){ l.intensity=0; return; } var o=L[b[1]]; l.position.set(o.p[0],o.p[1]-0.4,o.p[2]); l.intensity=b[0]<90000?7:0; }); }
+  (M3.ilPL||[]).forEach(function(l,i){ var b=best[i]; if(!b){ l.intensity=0; return; } var o=L[b[1]]; l.position.set(o.p[0],o.p[1]-0.4,o.p[2]); l.intensity=b[0]<90000?9:0; }); }
 
 return {attach:m3Attach, stop:m3StopTour, st:function(){ return {ok:M3.ok, err:M3.err, run:!!M3.run}; }};
 };
