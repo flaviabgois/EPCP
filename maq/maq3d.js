@@ -385,7 +385,7 @@ function m3Start(){ if(M3.run) return; M3.run=true; setTimeout(function(){ try{ 
 /* 21/11 (dona): busca de tag de equipamento e de circuito — equipamento: sinaliza e vai até ele; circuito: marca o trajeto pelas bandejas, eletrocalhas e envelopes do modelo. Itens da base que não estão no modelo foram mapeados pelas plantas baixas e entram como marcadores */
 var M3_HOW={modelo:'no modelo 3D (Navisworks)', planta:'mapeado pela planta baixa', regra:'posicionado junto do equipamento acionado', sala:'pela sala da SE-1200', area:'posição aproximada pela área'};
 var M3_OFF=(function(){ var o=[]; for(var dx=-2;dx<=2;dx++) for(var dy=-2;dy<=2;dy++) for(var dz=-2;dz<=2;dz++){ if(!dx&&!dy&&!dz) continue; var c=Math.sqrt(dx*dx+dy*dy+dz*dz); o.push([dx,dy,dz,c<1.5?c:c*1.3]); } return o; })();
-async function m3LoadTags(){ try{ var r=await fetch('maq/uda3d_tags.json?v=9'); if(!r.ok) return; var J=await r.json(), bs=atob(J.vox), u=new Uint8Array(bs.length); for(var i=0;i<bs.length;i++) u[i]=bs.charCodeAt(i);
+async function m3LoadTags(){ try{ var r=await fetch('maq/uda3d_tags.json?v=11'); if(!r.ok) return; var J=await r.json(), bs=atob(J.vox), u=new Uint8Array(bs.length); for(var i=0;i<bs.length;i++) u[i]=bs.charCodeAt(i);
   J.v16=new Uint16Array(u.buffer); J.n=J.v16.length/3; var map=new Map(); for(i=0;i<J.n;i++) map.set(J.v16[i*3]+J.v16[i*3+1]*512+J.v16[i*3+2]*262144,i); J.map=map;
   J.adj={}; (J.br||[]).forEach(function(p){ (J.adj[p[0]]=J.adj[p[0]]||[]).push(p[1]); (J.adj[p[1]]=J.adj[p[1]]||[]).push(p[0]); }); M3.TG=J; m3BaseLayer(); if(M3.run&&!M3.introDone) setTimeout(m3Intro,700); }catch(e){ console.error('tags 3D',e); } }
 function m3Norm(s){ return String(s||'').toUpperCase().replace(/\s+/g,'').trim(); }
@@ -660,7 +660,7 @@ function m3InfFocus(sel){ var T=M3.T, any=Object.keys(sel).length, col=new T.Col
    (de/para) pelo caminho das bandejas, eletrocalhas e eletrodutos do modelo, na cor da situação do circuito */
 /* não precisam de caminho (dona 15/12): motores dos sopradores M-SF (cancelados), PN-12721 (cancelado), circuitos EXCEDENTE (complemento do circuito sem o -02) */
 var M3_CAB_SKIP=/^M-SF-|^PN-12-?721$|EXC?E[N]?DENTE/i;
-var M3_CAB_URL='maq/cab3d.json?v=15', M3_CAB_COR={ok:'#2ECC71',and:'#FFC107',int:'#FFC107',canc:'#64748B',no:'#EF4444'};
+var M3_CAB_URL='maq/cab3d.json?v=20', M3_CAB_COR={ok:'#2ECC71',and:'#FFC107',int:'#FFC107',canc:'#64748B',no:'#EF4444'};
 
 /* símbolo de continuação (T em pé) + texto "segue para … ≈ N m" para circuito que vem de fora da UDA */
 function m3TxtSprite(txt, cor){ var T=M3.T, cv=document.createElement('canvas'), x=cv.getContext('2d'); x.font='bold 30px sans-serif'; var w=Math.ceil(x.measureText(txt).width)+28; cv.width=w; cv.height=46;
@@ -789,7 +789,7 @@ function m3ClsTick(t){ var m=M3.clsM, L=M3.clsL||[], col=M3.T&&new M3.T.Color(),
 /* 15/12 (dona): ILUMINAÇÃO NA MAQUETE — piloto pipe-rack (CHZ-226 fl.1-3) e cable-rack (CHZ-228). Luminárias das plantas encaixadas no modelo pelos eixos
    (A…Z, 4/5, cable-rack 1/1A e A1…A9; conferido pelos painéis ±1–2 m) e presas à luminária do modelo mais próxima (212 de 251 a menos de 2,5 m).
    Noite: instalada acende (brilho + luz no piso + luz real perto da câmera), não instalada vermelha, em programação azul cintilante, em andamento âmbar; tomada não acende — verde se instalada. */
-var M3_IL_URL='maq/ilum3d.json?v=28';
+var M3_IL_URL='maq/ilum3d.json?v=36';
 var M3_IL_TS={g:'Acesas',y:'Andamento',b:'Programação',r:'Não instaladas','':'Sem info'};
 var M3_IL_COR={g:'#FFD98A',y:'#FFB020',b:'#2F8CFF',r:'#EF4444','':'#94A3B8'}, M3_IL_TX={g:'Instalada (acesa)',y:'Em andamento',b:'Em programação',r:'Não instalada','':'Sem informação no SCON'};
 function m3IlSt(code){ try{ return (window.__ilSt&&window.__ilSt(code))||{st:''}; }catch(e){ return {st:''}; } }
