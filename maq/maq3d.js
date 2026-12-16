@@ -35,7 +35,7 @@ function m3Ui(){ if(!M3.el) return; M3.el.querySelectorAll('[data-m3m]').forEach
 function m3Bind(){ var el=M3.el;
   el.querySelectorAll('[data-m3m]').forEach(function(b){ b.onclick=function(){ m3StopTour(); M3.mode=b.dataset.m3m; m3Ui(); if(M3.ok){ m3Paint(); m3Flows(); } else if(M3.soft) M3.soft.draw(true); }; });
   el.querySelectorAll('[data-m3n]').forEach(function(b){ b.onclick=function(){ m3SetNav(b.dataset.m3n); }; });
-  el.querySelectorAll('[data-m3l]').forEach(function(c){ c.onchange=function(){ M3.lay[+c.dataset.m3l]=c.checked; if(M3.soft&&!M3.ok) M3.soft.draw(true); if(M3.ok) m3Vis(); if(M3.base) M3.base.visible=!!M3.lay[5]; }; });
+  el.querySelectorAll('[data-m3l]').forEach(function(c){ c.onchange=function(){ M3.lay[+c.dataset.m3l]=c.checked; if(M3.soft&&!M3.ok) M3.soft.draw(true); if(M3.ok) m3Vis(); if(M3.base) M3.base.visible=!!M3.lay[5]; if(M3.baseMot) M3.baseMot.visible=M3.lay[5]!==false; }; });
   m3Q('[data-m3x]').onclick=function(){ M3.xr=!M3.xr; m3Ui(); if(M3.ok) m3Mats(); else if(M3.soft) M3.soft.draw(true); };
   m3Q('[data-m3home]').onclick=function(){ if(M3.soft&&!M3.ok){ M3.soft.home(); return; } m3StopTour(); M3.pick=-1; m3Info(); m3SetNav('orb'); m3Home(); };
   m3Q('[data-m3side]').onclick=function(){ if(M3.X.side) M3.X.side(); };
@@ -141,7 +141,9 @@ function m3Mat(L, vc){ var T=M3.T, m=new T.MeshLambertMaterial({color:L===0?0xff
 function m3MatX(m){ var L=m.userData.L, xr=M3.xr, ghost=(xr&&L!==0&&!(L===3&&M3.mode==='ele'))||(!!M3.cls&&L===0);
   m.transparent=ghost; m.opacity=ghost?[M3.cls?0.16:0.9,0.15,0.3,M3.mode==='ele'?0.5:0.2,0.18][L]:1; m.depthWrite=!ghost; m.emissive&&m.emissive.set(L===0&&xr?0x101820:0x000000);
   if(m.userData.sh) m.userData.sh.uniforms.uXr.value=ghost?1:0; m.needsUpdate=true; }
-function m3Mats(){ M3.meshes.forEach(function(m){ m3MatX(m.material); }); var dark=M3.xr; M3.S.background=new M3.T.Color(dark?0x0b1b2e:0xcfe3f3); M3.S.fog=new M3.T.Fog(dark?0x0b1b2e:0xcfe3f3, 380, 1100); M3.ground.material.color.set(dark?0x0f2238:0x9fb4a0); M3.grid.visible=dark; }
+function m3Mats(){ M3.meshes.forEach(function(m){ m3MatX(m.material); }); var dark=M3.xr; M3.S.background=new M3.T.Color(dark?0x0b1b2e:0xcfe3f3); M3.S.fog=new M3.T.Fog(dark?0x0b1b2e:0xcfe3f3, 380, 1100); M3.ground.material.color.set(dark?0x0f2238:0x9fb4a0); M3.grid.visible=dark;
+  /* 16/12 (dona: equipamentos flutuando): sem raio-X a marcação do equipamento respeita a profundidade (fica no lugar, atrás da estrutura) */
+  try{ if(M3.clsM){ M3.clsM.material.depthTest=!!dark; M3.clsM.material.needsUpdate=true; } (M3.clsOwn||[]).forEach(function(o){ o.material.depthTest=!!dark; o.material.needsUpdate=true; }); }catch(e){} }
 function m3Vis(){ M3.meshes.forEach(function(m){ m.visible=!!M3.lay[m.userData.L]; }); }
 function m3Dot(){ var c=document.createElement('canvas'); c.width=c.height=64; var x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.35,'rgba(255,255,255,.75)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); var t=new M3.T.CanvasTexture(c); return t; }
 /* cores: tipo do equipamento, avanço (SSOP) ou energia */
@@ -340,7 +342,18 @@ function m3TourStep(){ var L=m3TourL(), x=L[M3.step], cap=m3Q('.m3-cap'), ele=M3
 function m3Resize(){ if(!M3.R) return; var r=M3.st.getBoundingClientRect(), W=Math.max(320,r.width|0), H=Math.max(300,r.height|0); M3.W=W; M3.H=H; M3.R.setSize(W,H,false); M3.cam.aspect=W/H; m3VO(); }
 function m3VO(){ var cam=M3.cam; if(!cam) return; var ih=M3.el&&M3.st&&M3.st.querySelector('.m3-ilh'); if(ih&&M3.W>700&&!ih.classList.contains('m3-iltour')){ var oi=ih.offsetLeft+ih.offsetWidth+12; M3.vo=oi; M3.capR=null; cam.setViewOffset(M3.W,M3.H,-oi/2,0,M3.W,M3.H); cam.updateProjectionMatrix(); return; } var c=M3.el&&m3Q('.m3-cap'), on=c&&!c.hidden&&M3.W>700, o=on?(c.offsetLeft+c.offsetWidth+12):0; M3.vo=o; M3.capR=on?[c.offsetLeft-4,c.offsetTop-4,o,c.offsetTop+c.offsetHeight+30]:null;
   if(o) cam.setViewOffset(M3.W,M3.H,-o/2,0,M3.W,M3.H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
-function m3Start(){ if(M3.run) return; M3.run=true; M3.t0=performance.now(); var last=M3.t0; setTimeout(function(){ if(M3.TG&&!M3.introDone) m3Intro(); },900);
+
+/* 16/12 (dona: "Elas estão flutuando"): luminárias do modelo 3D sem nenhuma estrutura em volta (75; lista mxfl no ilum3d.json) são escondidas */
+async function m3HideFlut(){ if(M3.flutHid||!M3.ok) return; M3.flutHid=true; var D=M3.ilD; if(!D){ try{ D=M3.ilD=await (await fetch(M3_IL_URL)).json(); }catch(e){ return; } }
+  var F=D.mxfl||[]; if(!F.length) return; var rx=/LUMIN|REFLET|PROJETOR|ILUMINACAO|ILUM_EMERG/i, OW=M3.M.owners, isL={};
+  OW.forEach(function(n,i){ n=String(n); if(rx.test(n)&&!/POSTE/i.test(n)) isL[i]=1; });
+  var near=function(x,y,z){ for(var i=0;i<F.length;i++){ var f=F[i], dx=f[0]-x, dy=f[1]-y, dz=f[2]-z; if(dx*dx+dy*dy+dz*dz<1.44) return true; } return false; };
+  var T=M3.T, mm=new T.Matrix4(), pv=new T.Vector3(), z=new T.Matrix4().makeScale(0,0,0), n=0;
+  M3.meshes.forEach(function(m){ var u=m.userData;
+    if(m.isInstancedMesh&&u.own){ var ch=false; u.own.forEach(function(o,k){ if(!isL[o]) return; m.getMatrixAt(k,mm); pv.setFromMatrixPosition(mm); if(near(pv.x,pv.y,pv.z)){ m.setMatrixAt(k,z); ch=true; n++; } }); if(ch) m.instanceMatrix.needsUpdate=true; }
+    else if(u.hull&&u.fo){ var I=m.geometry.index, P=m.geometry.attributes.position.array, ch2=false; for(var t=0;t<u.fo.length;t++){ if(!isL[u.fo[t]]) continue; var a=I.array[t*3]*3; if(a===0&&I.array[t*3+1]===0) continue; if(near(P[a],P[a+1],P[a+2])){ I.array[t*3]=I.array[t*3+1]=I.array[t*3+2]=0; ch2=true; n++; } } if(ch2) I.needsUpdate=true; } });
+  M3.flutN=n; }
+function m3Start(){ if(M3.run) return; M3.run=true; setTimeout(function(){ try{ m3HideFlut(); }catch(e){} },1200); M3.t0=performance.now(); var last=M3.t0; setTimeout(function(){ if(M3.TG&&!M3.introDone) m3Intro(); },900);
   var loop=function(now){ if(!M3.el||!document.body.contains(M3.el)||ST.view!=='ccmmaq'){ M3.run=false; return; } requestAnimationFrame(loop); if(document.hidden) return;
     var dt=Math.min(0.05,(now-last)/1000); last=now; var C=M3.ctl, cam=M3.cam, T=M3.T;
     if(C.go){ var g=C.go, k=Math.min(1,(now-g.t0)/g.d), e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2; C.tg.lerpVectors(g.a.tg,g.b.tg,e); C.r=g.a.r+(g.b.r-g.a.r)*e; C.th=g.a.th+(g.b.th-g.a.th)*e; C.ph=g.a.ph+(g.b.ph-g.a.ph)*e; if(k>=1) C.go=null; }
@@ -355,7 +368,7 @@ function m3Start(){ if(M3.run) return; M3.run=true; M3.t0=performance.now(); var
 /* 21/11 (dona): busca de tag de equipamento e de circuito — equipamento: sinaliza e vai até ele; circuito: marca o trajeto pelas bandejas, eletrocalhas e envelopes do modelo. Itens da base que não estão no modelo foram mapeados pelas plantas baixas e entram como marcadores */
 var M3_HOW={modelo:'no modelo 3D (Navisworks)', planta:'mapeado pela planta baixa', regra:'posicionado junto do equipamento acionado', sala:'pela sala da SE-1200', area:'posição aproximada pela área'};
 var M3_OFF=(function(){ var o=[]; for(var dx=-2;dx<=2;dx++) for(var dy=-2;dy<=2;dy++) for(var dz=-2;dz<=2;dz++){ if(!dx&&!dy&&!dz) continue; var c=Math.sqrt(dx*dx+dy*dy+dz*dz); o.push([dx,dy,dz,c<1.5?c:c*1.3]); } return o; })();
-async function m3LoadTags(){ try{ var r=await fetch('maq/uda3d_tags.json?v=3'); if(!r.ok) return; var J=await r.json(), bs=atob(J.vox), u=new Uint8Array(bs.length); for(var i=0;i<bs.length;i++) u[i]=bs.charCodeAt(i);
+async function m3LoadTags(){ try{ var r=await fetch('maq/uda3d_tags.json?v=4'); if(!r.ok) return; var J=await r.json(), bs=atob(J.vox), u=new Uint8Array(bs.length); for(var i=0;i<bs.length;i++) u[i]=bs.charCodeAt(i);
   J.v16=new Uint16Array(u.buffer); J.n=J.v16.length/3; var map=new Map(); for(i=0;i<J.n;i++) map.set(J.v16[i*3]+J.v16[i*3+1]*512+J.v16[i*3+2]*262144,i); J.map=map;
   J.adj={}; (J.br||[]).forEach(function(p){ (J.adj[p[0]]=J.adj[p[0]]||[]).push(p[1]); (J.adj[p[1]]=J.adj[p[1]]||[]).push(p[0]); }); M3.TG=J; m3BaseLayer(); if(M3.run&&!M3.introDone) setTimeout(m3Intro,700); }catch(e){ console.error('tags 3D',e); } }
 function m3Norm(s){ return String(s||'').toUpperCase().replace(/\s+/g,'').trim(); }
@@ -381,7 +394,12 @@ function m3TagPos(t,deep){ t=String(t||'').trim(); if(!t) return null; var G=M3.
   if(!deep&&/^(CF-)?M-/.test(t)) return m3TagPos(t.replace(/^(CF-)?M-/,''),1);
   return null; }
 /* camada: itens da nossa base que não estão no modelo (mapeados pela planta, pela sala ou pela área) */
-function m3BaseLayer(){ var G=M3.TG, T=M3.T; if(!G||M3.base) return; var L=Object.keys(G.t).filter(function(k){ var h=G.how[G.t[k][6]]; return h==='planta'||h==='sala'||h==='area'; }); if(!L.length) return;
+function m3BaseLayer(){ var G=M3.TG, T=M3.T; if(!G||M3.base||M3.baseMot) return; var L=Object.keys(G.t).filter(function(k){ var h=G.how[G.t[k][6]]; return h==='planta'||h==='sala'||h==='area'; }); if(!L.length) return;
+  /* 16/12 (dona): motor fora do modelo aparece com o desenho do motor, não como caixa */
+  var LM=L.filter(function(k){ return /^M-/.test(k); }); L=L.filter(function(k){ return !/^M-/.test(k); });
+  if(LM.length){ var mm=new T.InstancedMesh(m3MotorGeo(), new T.MeshLambertMaterial({color:0x7d8fa3, emissive:0x111a24}), LM.length), qm=new T.Matrix4();
+    LM.forEach(function(k,i){ var r=G.t[k]; m3MotorMat(qm, k, {c:[r[0], r[1]+r[4]/2, r[2]], s:[r[3],r[4],r[5]]}); mm.setMatrixAt(i,qm); }); mm.instanceMatrix.needsUpdate=true; mm.computeBoundingSphere(); mm.userData={L:9, tags:LM}; mm.renderOrder=3; M3.baseMot=mm; M3.S.add(mm); mm.visible=M3.lay[5]!==false; }
+  if(!L.length) return;
   var m=new T.InstancedMesh(new T.BoxGeometry(1,1,1), new T.MeshLambertMaterial({color:0xffffff, emissive:0x3a0a2a}), L.length), q=new T.Matrix4(), c=new T.Color();
   L.forEach(function(k,i){ var r=G.t[k], s=Math.max(0.8,Math.min(2,r[3])); q.makeScale(s,s,s); q.setPosition(r[0],r[1]+s/2,r[2]); m.setMatrixAt(i,q); m.setColorAt(i,c.set(G.how[r[6]]==='planta'?'#FF4FB0':'#C084FC')); });
   m.instanceMatrix.needsUpdate=true; m.computeBoundingSphere(); m.userData={L:9, tags:L}; m.renderOrder=3; M3.base=m; M3.S.add(m); m.visible=M3.lay[5]!==false; }
@@ -412,7 +430,7 @@ function m3Pin(c,col,txt){ var T=M3.T, g=new T.Group(), h=4; var beam=new T.Mesh
   var p={g:g, ring:ring, ball:ball, el:el, at:new T.Vector3(c[0],c[1]+h+1,c[2])}; (M3.pins=M3.pins||[]).push(p); return p; }
 function m3GoTag(t, bss){ if(!M3.ok) return; m3ClearFind(); M3.curTag=t; M3.curSs=null; M3.bss=bss||null; m3StopTour(); if(M3.nav==='walk') m3SetNav('orb'); var p=m3TagPos(t), ids=m3OwnersOf(t);
   if(!p){ m3InfoHtml('<div class="m3-k">Equipamento</div><h4>'+esc(t)+'</h4><p>Não achei esse tag no modelo nem nas plantas cadastradas. Se você souber onde fica (planta e folha), me diga que eu mapeio.</p>'); return; }
-  M3.hl={}; ids.forEach(function(i){ M3.hl[i]=1; }); m3Paint();
+  M3.hl={}; if(M3.cls!=='PPU-INSTAL-MOTOR') ids.forEach(function(i){ M3.hl[i]=1; }); m3Paint();   /* 16/12: em Motores fica só o desenho do motor (a caixa do modelo é compartilhada por vários motores) */
   var col=p.how==='modelo'?'#FFD54A':p.how==='planta'?'#FF4FB0':'#C084FC', s=Math.max(p.s[0],p.s[1],p.s[2],1.2);
   m3Pin([p.c[0],p.c[1]+p.s[1]/2,p.c[2]], col, t);
   M3.selBox.box.min.set(p.c[0]-p.s[0]/2-0.3,p.c[1]-p.s[1]/2-0.3,p.c[2]-p.s[2]/2-0.3); M3.selBox.box.max.set(p.c[0]+p.s[0]/2+0.3,p.c[1]+p.s[1]/2+0.3,p.c[2]+p.s[2]/2+0.3); M3.selBox.visible=true;
@@ -553,7 +571,7 @@ function m3EscSet(e){ if(M3.entrega && (e||'maq')!=='maq') m3Entrega(false); M3.
    CHZ-268 = acima da EL 112250 (air coolers) · CHZ-266 = casa dos compressores. Bandejas da SE-1200/cable-rack (CHZ-207) e do forno não têm item no SCON → cinza. */
 var M3_INF_RX=/^(B\d+|C\d+)-1200|ELETROCALHA|LEITO|BANDEJAMENTO|ELETRODUTO/i;
 var M3_INF_COR={ok:'#2ECC71',and:'#FFC107',prog:'#2F8CFF',no:'#EF4444',sem:'#EF4444','':'#22A06B'}, M3_INF_TX={ok:'Concluído',and:'Em andamento',prog:'Em programação',no:'Não iniciado','':'Existente (já lançada)'};   /* dona 15/12: bandejas sem item no SCON eram existentes na unidade — consideradas lançadas */
-var M3_INF_FL={'201':3,'202':4,'203':4}, M3_INFEL_URL='maq/infil.json?v=4';
+var M3_INF_FL={'201':3,'202':4,'203':4}, M3_INFEL_URL='maq/infil.json?v=5';
 var M3_INF_NM={'201':'Pipe-rack eixos A a H','202':'Pipe-rack eixos H a Q','203':'Pipe-rack eixos P a Z','268':'Pipe-rack EL 112250 e acima','266':'Casa dos compressores'};
 var M3_INF_NV={1:'nível 3 · EL 112000',2:'nível 2',3:'nível 1 · EL 113320',4:'fora do pipe-rack'};
 function m3InfKey(x,y,z){
@@ -633,7 +651,7 @@ function m3CabCont(x, cor, arr){ var T=M3.T, p=x.pt, m=new T.MeshBasicMaterial({
   var post=new T.Mesh(new T.CylinderGeometry(0.12,0.12,3,8), m); post.position.set(p[0],p[1]+1.5,p[2]); var bar=new T.Mesh(new T.BoxGeometry(1.6,0.22,0.22), m); bar.position.set(p[0],p[1]+3,p[2]);
   [post,bar].forEach(function(o){ o.renderOrder=28; M3.S.add(o); arr.push(o); });
   var sp=m3TxtSprite('segue para '+x.para+(x.m!=null&&x.m>0?' · ≈ '+x.m+' m':''), cor); sp.position.set(p[0],p[1]+4.4,p[2]); M3.S.add(sp); arr.push(sp); }
-async function m3CabShow(tag){ var T=M3.T; (M3.cabR||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.cabR=[];
+async function m3CabShow(tag, ver){ var T=M3.T; (M3.cabR||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.cabR=[];
   var hd=M3.st&&(M3.st.querySelector('.m3-cabh')||M3.st.querySelector('.m3-clsh:not(.m3-ilh)')), out=hd&&hd.querySelector('.m3-cabr'); if(!tag){ if(out) out.innerHTML=''; return; }
   var D=M3.cabD; if(!D){ try{ D=M3.cabD=await (await fetch(M3_CAB_URL)).json(); }catch(e){ D=null; } } if(!D) return;
   var L=Object.keys(D).filter(function(k){ return D[k].d===tag||D[k].p===tag; }); if(!out&&hd){ out=document.createElement('div'); out.className='m3-clsh-l m3-cabr'; hd.appendChild(out); }
@@ -641,14 +659,16 @@ async function m3CabShow(tag){ var T=M3.T; (M3.cabR||[]).forEach(function(o){ M3
   var N={}, lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9];
   L=L.filter(function(k){ var s=null; try{ s=window.__cabSt?window.__cabSt(k):null; }catch(e){} return !(s&&s.k==='canc'); });
   L.forEach(function(k){ var s=null; try{ s=window.__cabSt?window.__cabSt(k):null; }catch(e){} var kk=(s&&s.k)||'no'; if(kk==='int') kk='and'; if(!M3_CAB_COR[kk]) kk='no'; N[kk]=(N[kk]||0)+1;
+    if(!ver) return; /* 16/12 (dona): o circuito só aparece se pedir */
     var mat=new T.MeshBasicMaterial({color:new T.Color(M3_CAB_COR[kk]), transparent:true, opacity:0.95, depthTest:false});
     D[k].l.forEach(function(pl){ if(pl.length<2) return; var path=new T.CurvePath(); for(var i=1;i<pl.length;i++){ path.add(new T.LineCurve3(new T.Vector3(pl[i-1][0],pl[i-1][1],pl[i-1][2]), new T.Vector3(pl[i][0],pl[i][1],pl[i][2]))); }
       pl.forEach(function(p){ for(var c=0;c<3;c++){ lo[c]=Math.min(lo[c],p[c]); hi[c]=Math.max(hi[c],p[c]); } });
       var tb=new T.Mesh(new T.TubeGeometry(path, Math.max(4,(pl.length-1)*4), 0.1, 6, false), mat); tb.renderOrder=26; M3.S.add(tb); M3.cabR.push(tb); }); if(D[k].x) m3CabCont(D[k].x, M3_CAB_COR[kk], M3.cabR); });
   var TX={ok:'concluído',and:'em andamento',int:'em andamento',canc:'cancelado',no:'pendente'};
-  if(out) out.innerHTML='<b>'+esc(tag)+'</b> · '+L.length+' circuito(s): '+Object.keys(N).map(function(k){ return '<span><i style="background:'+M3_CAB_COR[k]+'"></i>'+N[k]+' '+TX[k]+'</span>'; }).join(' ')+'<br><em>'+L.slice(0,14).map(esc).join(' · ')+(L.length>14?' …':'')+'</em>';
-  try{ m3FocusBox([lo,hi]); M3.selBox.visible=false; }catch(e){} }
-(function(){ try{ var _gt=m3GoTag; m3GoTag=function(t){ var r=_gt.apply(this, arguments); try{ if(M3.esc==='eq') m3CabShow(String(t||'').trim().toUpperCase()); }catch(e){} return r; }; }catch(e){} })();
+  if(out) out.innerHTML='<b>'+esc(tag)+'</b> · '+L.length+' circuito(s): '+Object.keys(N).map(function(k){ return '<span><i style="background:'+M3_CAB_COR[k]+'"></i>'+N[k]+' '+TX[k]+'</span>'; }).join(' ')+' <button type="button" class="m3-iltb" data-m3cabver style="margin-left:6px">'+(ver?'Ocultar circuitos':'Mostrar circuitos')+'</button>'+'<br><em>'+L.slice(0,14).map(esc).join(' · ')+(L.length>14?' …':'')+'</em>';
+  var bv=out&&out.querySelector('[data-m3cabver]'); if(bv) bv.onclick=function(ev){ ev.stopPropagation(); if(ver){ m3CabShow(tag,false); try{ m3GoTagOnly(tag); }catch(e){} } else m3CabShow(tag,true); };
+  if(ver){ try{ m3FocusBox([lo,hi]); M3.selBox.visible=false; }catch(e){} } }
+(function(){ try{ var _gt=m3GoTag; window.m3GoTagOnly=function(t){ return _gt(t); }; m3GoTag=function(t){ var r=_gt.apply(this, arguments); try{ if(M3.esc==='eq') m3CabShow(String(t||'').trim().toUpperCase(), false); }catch(e){} return r; }; }catch(e){} })();
 
 /* 15/12 (dona): Equipamentos › "Circuitos tagueados" — todos os circuitos com as duas pontas na maquete, pelo caminho das bandejas, na cor da situação */
 async function m3CabAll(on){ var T=M3.T; (M3.cabX||[]).forEach(function(o){ M3.S.remove(o); }); M3.cabX=[]; if(M3.cabAllM){ M3.S.remove(M3.cabAllM); M3.cabAllM.geometry.dispose(); M3.cabAllM=null; } var hd=M3.st&&M3.st.querySelector('.m3-cabh'); if(hd) hd.remove(); M3.cabAll=!!on;
@@ -692,7 +712,7 @@ function m3ClsSet(k){ if(k==='CAB'){ m3CabAll(true); return; } if(M3.cabAll) m3C
   if(M3.clsM){ M3.S.remove(M3.clsM); M3.clsM.geometry.dispose(); M3.clsM.material.dispose(); M3.clsM=null; }
   (M3.clsOwn||[]).forEach(function(o){ M3.S.remove(o); o.geometry.dispose(); }); M3.clsOwn=[];
   var isMot=(M3.cls==='PPU-INSTAL-MOTOR'); M3.clsLall=null;
-  if(isMot){ var byK={}, rest=[]; L.forEach(function(o){ var oi=m3OwnIdx(o.t); if(oi.length){ (byK[o.k]=byK[o.k]||[]).push.apply(byK[o.k], oi); } else rest.push(o); });
+  if(isMot){ var byK={}, rest=L.slice(); /* 16/12 (dona): sempre o desenho do motor (o modelo só tem caixa no lugar do motor) */
     Object.keys(byK).forEach(function(k){ var g=m3OwnGeo(byK[k]); if(!g) return; var me=new T.Mesh(g, new T.MeshLambertMaterial({color:new T.Color(M3_CLS_COR[k][0]), emissive:new T.Color(M3_CLS_COR[k][0]).multiplyScalar(0.35), side:T.DoubleSide, depthTest:false})); me.renderOrder=22; me.userData={clsK:k}; M3.S.add(me); M3.clsOwn.push(me); });
     M3.clsLall=L; L=rest; }
   var m=isMot ? new T.InstancedMesh(m3MotorGeo(), new T.MeshLambertMaterial({color:0xffffff, emissive:0x222222, depthTest:false}), Math.max(1,L.length))
@@ -732,7 +752,7 @@ function m3ClsTick(t){ var m=M3.clsM, L=M3.clsL||[], col=M3.T&&new M3.T.Color(),
 /* 15/12 (dona): ILUMINAÇÃO NA MAQUETE — piloto pipe-rack (CHZ-226 fl.1-3) e cable-rack (CHZ-228). Luminárias das plantas encaixadas no modelo pelos eixos
    (A…Z, 4/5, cable-rack 1/1A e A1…A9; conferido pelos painéis ±1–2 m) e presas à luminária do modelo mais próxima (212 de 251 a menos de 2,5 m).
    Noite: instalada acende (brilho + luz no piso + luz real perto da câmera), não instalada vermelha, em programação azul cintilante, em andamento âmbar; tomada não acende — verde se instalada. */
-var M3_IL_URL='maq/ilum3d.json?v=15';
+var M3_IL_URL='maq/ilum3d.json?v=19';
 var M3_IL_TS={g:'Acesas',y:'Andamento',b:'Programação',r:'Não instaladas','':'Sem info'};
 var M3_IL_COR={g:'#FFD98A',y:'#FFB020',b:'#2F8CFF',r:'#EF4444','':'#94A3B8'}, M3_IL_TX={g:'Instalada (acesa)',y:'Em andamento',b:'Em programação',r:'Não instalada','':'Sem informação no SCON'};
 function m3IlSt(code){ try{ return (window.__ilSt&&window.__ilSt(code))||{st:''}; }catch(e){ return {st:''}; } }
@@ -771,10 +791,13 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
   if(!on){ M3.il=false; M3.ilTour=null; (M3.ilObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.ilObj=[]; (M3.ilPL||[]).forEach(function(l){ M3.S.remove(l); }); M3.ilPL=[]; m3IlRoute(null); if(M3.ilPn){ M3.S.remove(M3.ilPn); M3.ilPn=null; } if(hd) hd.remove(); try{ m3VO(); }catch(e){} try{ m3IlForno(false); }catch(e){} m3IlNight(false); if(M3.el) M3.el.classList.remove('m3-ilon'); return; }
   if(M3.cls) m3ClsSet(''); m3StopTour(); M3.il=true; if(M3.el) M3.el.classList.add('m3-ilon');
   var D=M3.ilD; if(!D){ try{ var r=await fetch(M3_IL_URL); D=M3.ilD=await r.json(); }catch(e){ D=null; } } if(!D||!M3.il){ M3.il=false; return; }
-  if(M3.xr){ M3.xr=false; m3Ui(); m3Mats(); } m3IlNight(true); try{ m3IlForno(true); }catch(e){}
+  if(M3.xr){ M3.xr=false; m3Ui(); m3Mats(); } var DIA=!!M3.ilDia&&!M3.ilAll; m3IlNight(!DIA); try{ m3IlForno(true); }catch(e){}
   var by={g:[],y:[],b:[],r:[],'':[]}, tom=[], N={g:0,y:0,b:0,r:0,'':0}, NT={g:0,o:0};
   M3.ilL=D.L.map(function(a){ var st=M3.ilAll?'g':(m3IlSt(a[0]).st||''); return {c:a[0], p:[a[1],a[2],a[3]], n:a[4], w:a[5], tom:!!a[6], st:st}; });
+  /* 16/12 (dona): luminárias que existem no modelo e não têm ponto na planta — na visão de entrega acendem; no status real ficam cinza (sem informação) */
+  var MX=(D.mx||[]).map(function(p){ return {c:'', p:p, n:1, w:'', tom:false, st:M3.ilAll?'g':'mx'}; }); M3.ilMx=MX.length;
   M3.ilL.forEach(function(o){ if(o.tom){ tom.push(o); if(o.st==='g') NT.g+=o.n; else NT.o+=o.n; return; } by[o.st].push(o); N[o.st]+=o.n; });
+  MX.forEach(function(o){ if(o.st==='g') by.g.push(o); });
   M3.ilObj=[];
   var pts=function(L, col, size, op){ var P=[]; L.forEach(function(o){ P.push(o.p[0],o.p[1],o.p[2]); }); var g=new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P.length?P:[0,-999,0]),3));
     var pmt=new T.PointsMaterial({size:size, map:M3.tex, color:new T.Color(col), transparent:true, opacity:op, depthWrite:false, blending:T.AdditiveBlending, sizeAttenuation:true});
@@ -784,11 +807,20 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
   /* densidade: onde há muitas luminárias juntas (forno, plataformas) o brilho somado estourava — halo e luz no piso menores */
   by.g.forEach(function(o){ var n=0; by.g.forEach(function(q){ var dx=q.p[0]-o.p[0], dy=q.p[1]-o.p[1], dz=q.p[2]-o.p[2]; if(dx*dx+dy*dy+dz*dz<36) n+=q.n; }); o.dn=n; });
   var gS=by.g.filter(function(o){ return o.dn<4; }), gD=by.g.filter(function(o){ return o.dn>=4; });
+  if(DIA){ /* 16/12 (dona): luzes apagadas — luminária na cor da situação: verde instalada, vermelho não instalada, azul em programação, laranja em andamento */
+    var DC={g:'#22C55E',y:'#FFB020',b:'#2F8CFF',r:'#EF4444','':'#94A3B8'}, all=[]; ['g','y','b','r',''].forEach(function(k){ by[k].forEach(function(o){ all.push([o,k]); }); });
+    if(all.length){ var sg=new T.SphereGeometry(0.42,10,8), sm=new T.InstancedMesh(sg, new T.MeshBasicMaterial({color:0xffffff}), all.length), q5=new T.Matrix4(), c5=new T.Color();
+      all.forEach(function(e,i){ q5.makeTranslation(e[0].p[0],e[0].p[1],e[0].p[2]); sm.setMatrixAt(i,q5); c5.set(DC[e[1]]); sm.setColorAt(i,c5); }); sm.instanceMatrix.needsUpdate=true; if(sm.instanceColor) sm.instanceColor.needsUpdate=true; sm.renderOrder=22; M3.S.add(sm); M3.ilObj.push(sm);
+      ['g','y','b','r',''].forEach(function(k){ if(!by[k].length) return; var P5=[]; by[k].forEach(function(o){ P5.push(o.p[0],o.p[1],o.p[2]); }); var g5=new T.BufferGeometry(); g5.setAttribute('position', new T.BufferAttribute(new Float32Array(P5),3));
+        var m5=new T.Points(g5, new T.PointsMaterial({size:6, color:new T.Color(DC[k]), sizeAttenuation:false, depthWrite:false})); m5.renderOrder=23; m5.frustumCulled=false; M3.S.add(m5); M3.ilObj.push(m5); }); }
+    M3.ilRed=null; M3.ilBlue=null; M3.ilHalo=null; M3.ilHaloD=null; M3.ilFloor=null;
+  } else {
   M3.ilHalo=pts(gS, M3_IL_COR.g, 7, 1); M3.ilHaloD=pts(gD, M3_IL_COR.g, 5, 1); pts(by.g, '#FFF6DA', 2.2, 1);   /* halo + núcleo das acesas */
   /* luz no piso / na estrutura abaixo de cada luminária acesa */
   if(by.g.length){ var cg=new T.CircleGeometry(1,24); cg.rotateX(-Math.PI/2); var pm=new T.InstancedMesh(cg, new T.MeshBasicMaterial({map:M3.tex, color:new T.Color('#FFC86B'), transparent:true, opacity:0.62, depthWrite:false, blending:T.AdditiveBlending}), by.g.length), q=new T.Matrix4();
     by.g.forEach(function(o,i){ var y0=o.p[1]>M3.gy+6?o.p[1]-3.2:M3.gy+0.06, k=Math.max(3.4, 7/Math.pow(Math.max(1,o.dn),0.3)); q.makeScale(k,1,k); q.setPosition(o.p[0], y0, o.p[2]); pm.setMatrixAt(i,q); }); pm.instanceMatrix.needsUpdate=true; pm.renderOrder=20; pm.frustumCulled=false; M3.S.add(pm); M3.ilObj.push(pm); M3.ilFloor=pm; }
-  pts(by.y, M3_IL_COR.y, 3.2, 0.9); M3.ilRed=pts(by.r, '#C0393B', 1.6, 0.75); M3.ilRed.material.blending=T.NormalBlending; pts(by[''], M3_IL_COR[''], 2, 0.6); M3.ilBlue=pts(by.b, M3_IL_COR.b, 4, 1);
+  pts(by.y, M3_IL_COR.y, 3.2, 0.9); M3.ilRed=pts(by.r, '#C0393B', 1.6, 0.75); M3.ilRed.material.blending=T.NormalBlending; pts(by[''], M3_IL_COR[''], 2, 0.6); if(!M3.ilAll) pts(MX, '#94A3B8', 1.6, 0.7); M3.ilBlue=pts(by.b, M3_IL_COR.b, 4, 1);
+  }
   /* tomadas: cubinho verde (instalada) ou vermelho — não acendem */
   if(tom.length){ var tm=new T.InstancedMesh(new T.BoxGeometry(0.6,0.6,0.6), new T.MeshBasicMaterial({color:0xffffff}), tom.length), q2=new T.Matrix4(), cc=new T.Color();
     tom.forEach(function(o,i){ q2.makeTranslation(o.p[0],o.p[1],o.p[2]); tm.setMatrixAt(i,q2); cc.set(o.st==='g'?'#22C55E':o.st==='b'?'#2F8CFF':o.st==='y'?'#FFB020':'#EF4444'); tm.setColorAt(i,cc); }); tm.instanceMatrix.needsUpdate=true; if(tm.instanceColor) tm.instanceColor.needsUpdate=true; tm.renderOrder=22; M3.S.add(tm); M3.ilObj.push(tm); }
@@ -803,13 +835,13 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
     pos.forEach(function(a,i){ var h=a[2]-a[9]-0.15; qp.makeScale(1,h,1); qp.setPosition(a[1], a[9]+h/2, a[3]); pmP.setMatrixAt(i,qp); }); pmP.instanceMatrix.needsUpdate=true; M3.S.add(pmP); M3.ilObj.push(pmP); }
   /* painéis de iluminação (PL/PLE) sempre à vista no escopo Iluminação, na cor da situação de instalação */
   var PNs={}; Object.keys(D.pn||{}).forEach(function(c){ var t=D.pn[c]; if(t) PNs[t]=1; }); var pnL=[];
-  Object.keys(PNs).forEach(function(t){ var pp2=m3TP(t); if(!pp2) return; var k=''; try{ var rr=ST.byTag&&ST.byTag[t]; if(rr) k=m3ClsSit(rr); }catch(e){} pnL.push({t:t,p:pp2,k:k}); });
+  Object.keys(PNs).forEach(function(t){ var pp2=m3TP(t); if(!pp2) return; var k=''; try{ var rr=ST.byTag&&ST.byTag[t]; if(rr) k=m3ClsSit(rr); }catch(e){} if(M3.ilAll) k='ok'; /* visão de entrega: tudo instalado e energizado */ pnL.push({t:t,p:pp2,k:k}); });
   if(pnL.length){ var pg=new T.BoxGeometry(1,1,1), pm2=new T.InstancedMesh(pg, new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85}), pnL.length), q3=new T.Matrix4(), c3=new T.Color();
     pnL.forEach(function(o,i){ var sz=o.p.s; q3.makeScale(Math.max(0.9,sz[0])+0.3, Math.max(1.2,sz[1])+0.3, Math.max(0.9,sz[2])+0.3); q3.setPosition(o.p.c[0],o.p.c[1],o.p.c[2]); pm2.setMatrixAt(i,q3); c3.set((M3_CLS_COR[o.k]||['#94A3B8'])[0]); pm2.setColorAt(i,c3); });
     pm2.instanceMatrix.needsUpdate=true; if(pm2.instanceColor) pm2.instanceColor.needsUpdate=true; pm2.renderOrder=24; M3.S.add(pm2); M3.ilObj.push(pm2); }
   M3.ilPnN={n:pnL.length, ok:pnL.filter(function(o){ return o.k==='ok'||o.k==='pend'; }).length};
   /* luzes de verdade: 10 pontos que acompanham a câmera (as acesas mais próximas) */
-  M3.ilPL=[]; for(var k=0;k<6;k++){ var l=new T.PointLight(0xFFD08A, 0, 16, 1.2); l.userData.il=1; M3.S.add(l); M3.ilPL.push(l); } M3.ilOn=by.g;
+  M3.ilPL=[]; if(!DIA) for(var k=0;k<6;k++){ var l=new T.PointLight(0xFFD08A, 0, 16, 1.2); l.userData.il=1; M3.S.add(l); M3.ilPL.push(l); } M3.ilOn=DIA?[]:by.g;
   var tot=N.g+N.y+N.b+N.r+N[''], pc=tot?Math.round(N.g/tot*1000)/10:0;
   if(!hd){ hd=document.createElement('div'); hd.className='m3-clsh m3-ilh'; M3.st.appendChild(hd); }
   var cods={}; M3.ilL.forEach(function(o){ cods[o.c]=1; });
@@ -817,17 +849,18 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
   var pcE=(E&&E.q)?f1(E.ex/E.q*100):String(pc).replace('.',',');
   hd.innerHTML='<div class="m3-clsh-t"><b>💡 Iluminação</b><span class="m3-clsh-p" style="color:#FFD98A" title="Avanço físico da classe Iluminação no SCON (mesmo valor do painel de Infraestrutura)">'+pcE+'%</span><button type="button" data-m3ilx title="Sair da iluminação">✕</button></div>'+
     (E&&E.q?'<div class="m3-ilesc">Escopo: <b>'+fN(E.ex)+'</b> de <b>'+fN(E.q)+'</b> luminárias instaladas (SCON)'+(E.tq?' · tomadas <b>'+fN(E.tex)+'</b> de <b>'+fN(E.tq)+'</b>':'')+'</div>':'')+
-    '<div class="m3-ilesc">Na maquete: '+N.g+' acesas de '+tot+' locadas</div>'+
-    '<div class="m3-clsh-l m3-illeg">'+['g','y','b','r'].map(function(k){ return '<span><i class="'+(k==='b'?'m3-cint':'')+'" style="background:'+M3_IL_COR[k]+'"></i><u class="lgL">'+M3_IL_TX[k]+'</u><u class="lgS">'+M3_IL_TS[k]+'</u> <b>'+N[k]+'</b></span>'; }).join('')+'<span><i style="background:#22C55E"></i>Tomadas<u class="lgL"> instaladas</u> <b>'+NT.g+'</b> de '+(NT.g+NT.o)+'</span>'+(M3.ilPnN&&M3.ilPnN.n?'<span><i style="background:#14365D;outline:1px solid #fff"></i>Painéis de iluminação <b>'+M3.ilPnN.ok+'</b> de '+M3.ilPnN.n+'<u class="lgL"> instalados</u></span>':'')+'</div>'+
+    '<div class="m3-ilesc">Na maquete: '+N.g+(DIA?' instaladas':' acesas')+' de '+tot+' locadas'+(M3.ilMx?' · <span title="Existem no modelo 3D mas não têm ponto nas plantas de iluminação">'+M3.ilMx+' do modelo sem planta (cinza)</span>':'')+'</div>'+
+    '<div class="m3-clsh-l"><button type="button" class="m3-iltb" data-m3ildia>'+(DIA?'💡 Acender as luzes':'🌙 Apagar as luzes')+'</button></div>'+'<div class="m3-clsh-l m3-illeg">'+['g','y','b','r'].map(function(k){ var cr=DIA?{g:'#22C55E',y:'#FFB020',b:'#2F8CFF',r:'#EF4444'}[k]:M3_IL_COR[k], tx=DIA&&k==='g'?'Instalada':M3_IL_TX[k], ts=DIA&&k==='g'?'Instaladas':M3_IL_TS[k]; return '<span><i class="'+(k==='b'&&!DIA?'m3-cint':'')+'" style="background:'+cr+'"></i><u class="lgL">'+tx+'</u><u class="lgS">'+ts+'</u> <b>'+N[k]+'</b></span>'; }).join('')+'<span><i style="background:#22C55E"></i>Tomadas<u class="lgL"> instaladas</u> <b>'+NT.g+'</b> de '+(NT.g+NT.o)+'</span>'+(M3.ilPnN&&M3.ilPnN.n?'<span><i style="background:#14365D;outline:1px solid #fff"></i>Painéis de iluminação <b>'+M3.ilPnN.ok+'</b> de '+M3.ilPnN.n+'<u class="lgL"> instalados</u></span>':'')+'</div>'+
     '<div class="m3-ildw">'+(D.dw||[]).map(function(w){ return '<label class="m3-dwc"><input type="checkbox" data-dw="'+esc(w.doc)+'"><span><b>'+(w.areas.length?'Área'+(w.areas.length>1?'s ':' ')+esc(w.areas.join(', '))+' · ':'')+esc(w.nome)+'</b> · '+esc(w.el)+' · '+esc(w.doc)+'</span></label>'; }).join('')+'</div>'+
     '<div class="m3-clsh-l m3-ilrow"><button type="button" class="m3-iltb" data-m3ilt title="Passeio pelos desenhos marcados — sem nenhum marcado, passa pela UDA toda">▶ Passeio</button><input list="m3ilc" class="m3-ilq" placeholder="🔎 Circuito de iluminação (ex.: PL-03-16L)"><datalist id="m3ilc">'+Object.keys(cods).sort().map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist><span class="m3-ilr"></span></div>';
   hd.querySelector('[data-m3ilx]').onclick=function(ev){ ev.stopPropagation(); m3IlSet(false); m3EscMark('maq'); };
+  hd.querySelector('[data-m3ildia]').onclick=function(ev){ ev.stopPropagation(); M3.ilDia=!M3.ilDia; M3.ilNoFly=true; m3IlSet(false); m3IlSet(true).then(function(){ M3.ilNoFly=false; }); };
   hd.querySelector('[data-m3ilt]').onclick=function(ev){ ev.stopPropagation(); m3IlTour(); };
   var qi=hd.querySelector('.m3-ilq'); qi.onchange=qi.onkeydown=function(ev){ if(ev.type==='keydown'&&ev.key!=='Enter') return; m3IlCirc(String(qi.value||'').trim().toUpperCase()); };
   ['keydown','keyup','keypress'].forEach(function(t){ qi.addEventListener(t, function(e){ e.stopPropagation(); }); });
   if(M3.ilAll){ var hx=M3.st.querySelector('.m3-ilh'); if(hx) hx.remove(); }
   try{ m3VO(); }catch(e){}
-  if(!M3.ilAll) m3Fly(new T.Vector3(140,20,-230), 190, -0.9, 1.0);
+  if(!M3.ilAll&&!M3.ilNoFly) m3Fly(new T.Vector3(140,20,-230), 190, -0.9, 1.0);
   }
 /* circuito: destaca as luminárias e liga painel → luminárias (trajeto pela sequência das luminárias na planta — aproximado) */
 function m3IlRoute(PL){ var T=M3.T; if(M3.ilR){ M3.ilR.forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); } M3.ilR=[]; if(!PL) return;
