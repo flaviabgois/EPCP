@@ -590,7 +590,7 @@ function m3EscSet(e){ try{ if(M3.cabSo){ (M3.cabR||[]).forEach(function(o){ M3.S
    CHZ-268 = acima da EL 112250 (air coolers) · CHZ-266 = casa dos compressores. Bandejas da SE-1200/cable-rack (CHZ-207) e do forno não têm item no SCON → cinza. */
 var M3_INF_RX=/^(B\d+|C\d+)-1200|ELETROCALHA|LEITO|BANDEJAMENTO|ELETRODUTO/i;
 var M3_INF_COR={ok:'#2ECC71',and:'#FFC107',prog:'#2F8CFF',no:'#EF4444',sem:'#EF4444','':'#22A06B'}, M3_INF_TX={ok:'Concluído',and:'Em andamento',prog:'Em programação',no:'Não iniciado','':'Existente (já lançada)'};   /* dona 15/12: bandejas sem item no SCON eram existentes na unidade — consideradas lançadas */
-var M3_INF_FL={'201':3,'202':4,'203':4}, M3_INFEL_URL='maq/infil.json?v=5';
+var M3_INF_FL={'201':3,'202':4,'203':4}, M3_INFEL_URL='maq/infil.json?v=6';
 var M3_INF_NM={'201':'Pipe-rack eixos A a H','202':'Pipe-rack eixos H a Q','203':'Pipe-rack eixos P a Z','268':'Pipe-rack EL 112250 e acima','266':'Casa dos compressores'};
 var M3_INF_NV={1:'nível 3 · EL 112000',2:'nível 2',3:'nível 1 · EL 113320',4:'fora do pipe-rack'};
 function m3InfKey(x,y,z){
@@ -789,7 +789,7 @@ function m3ClsTick(t){ var m=M3.clsM, L=M3.clsL||[], col=M3.T&&new M3.T.Color(),
 /* 15/12 (dona): ILUMINAÇÃO NA MAQUETE — piloto pipe-rack (CHZ-226 fl.1-3) e cable-rack (CHZ-228). Luminárias das plantas encaixadas no modelo pelos eixos
    (A…Z, 4/5, cable-rack 1/1A e A1…A9; conferido pelos painéis ±1–2 m) e presas à luminária do modelo mais próxima (212 de 251 a menos de 2,5 m).
    Noite: instalada acende (brilho + luz no piso + luz real perto da câmera), não instalada vermelha, em programação azul cintilante, em andamento âmbar; tomada não acende — verde se instalada. */
-var M3_IL_URL='maq/ilum3d.json?v=26';
+var M3_IL_URL='maq/ilum3d.json?v=27';
 var M3_IL_TS={g:'Acesas',y:'Andamento',b:'Programação',r:'Não instaladas','':'Sem info'};
 var M3_IL_COR={g:'#FFD98A',y:'#FFB020',b:'#2F8CFF',r:'#EF4444','':'#94A3B8'}, M3_IL_TX={g:'Instalada (acesa)',y:'Em andamento',b:'Em programação',r:'Não instalada','':'Sem informação no SCON'};
 function m3IlSt(code){ try{ return (window.__ilSt&&window.__ilSt(code))||{st:''}; }catch(e){ return {st:''}; } }
