@@ -552,7 +552,7 @@ function m3EscSet(e){ M3.esc=e||'maq'; var w=M3.el; if(!w) return; var sel=w.que
    CHZ-268 = acima da EL 112250 (air coolers) · CHZ-266 = casa dos compressores. Bandejas da SE-1200/cable-rack (CHZ-207) e do forno não têm item no SCON → cinza. */
 var M3_INF_RX=/^(B\d+|C\d+)-1200|ELETROCALHA|LEITO|BANDEJAMENTO|ELETRODUTO/i;
 var M3_INF_COR={ok:'#2ECC71',and:'#FFC107',prog:'#2F8CFF',no:'#EF4444',sem:'#EF4444','':'#22A06B'}, M3_INF_TX={ok:'Concluído',and:'Em andamento',prog:'Em programação',no:'Não iniciado','':'Existente (já lançada)'};   /* dona 15/12: bandejas sem item no SCON eram existentes na unidade — consideradas lançadas */
-var M3_INF_FL={'201':3,'202':4,'203':4};
+var M3_INF_FL={'201':3,'202':4,'203':4}, M3_INFEL_URL='maq/infil.json?v=3';
 var M3_INF_NM={'201':'Pipe-rack eixos A a H','202':'Pipe-rack eixos H a Q','203':'Pipe-rack eixos P a Z','268':'Pipe-rack EL 112250 e acima','266':'Casa dos compressores'};
 var M3_INF_NV={1:'nível 3 · EL 112000',2:'nível 2',3:'nível 1 · EL 113320',4:'fora do pipe-rack'};
 function m3InfKey(x,y,z){
@@ -563,16 +563,16 @@ function m3InfKey(x,y,z){
   if(x>112&&x<142&&z>-278&&z<-243&&y<25.4) return '266';
   if(x>156.5&&z>-232&&z<-200) return '';
   return d+'|'+(d==='201'?1:4); }
-function m3InfComps(k){ if(!k) return []; if(k==='268') return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-268-FL1-2','PPU-INFRA-ELETRICA-ELD-700-CHZ-268-FL2-2']; if(k==='266') return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-266'];
+function m3InfComps(k){ if(!k) return []; if(k.indexOf('E|')===0) return [k.slice(2)]; if(k==='268') return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-268-FL1-2','PPU-INFRA-ELETRICA-ELD-700-CHZ-268-FL2-2']; if(k==='266') return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-266'];
   var a=k.split('|'); return ['PPU-INFRA-ELETRICA-ELD-700-CHZ-'+a[0]+'-FL'+a[1]+'-'+M3_INF_FL[a[0]]]; }
-function m3InfLbl(k){ if(k==='268'||k==='266') return 'CHZ-'+k+' · '+M3_INF_NM[k]; var a=k.split('|'); return 'CHZ-'+a[0]+' folha '+a[1]+' · '+M3_INF_NM[a[0]]+' · '+M3_INF_NV[a[0]==='201'&&a[1]==='1'?1:+a[1]]; }
+function m3InfLbl(k){ if(k.indexOf('E|')===0){ var m=/ELD-700-(CHZ-\d+|JEI-\d+)(?:-FL(\d+)-(\d+))?/.exec(k)||[]; return 'Eletrodutos de iluminação · '+(m[1]||k)+(m[2]?' folha '+m[2]+'/'+m[3]:''); } if(k==='268'||k==='266') return 'CHZ-'+k+' · '+M3_INF_NM[k]; var a=k.split('|'); return 'CHZ-'+a[0]+' folha '+a[1]+' · '+M3_INF_NM[a[0]]+' · '+M3_INF_NV[a[0]==='201'&&a[1]==='1'?1:+a[1]]; }
 function m3InfSt(k, MP){ var C=m3InfComps(k), q=0, ex=0, ks={}, et={}; C.forEach(function(c){ var o=MP&&MP[c]; if(!o) return; q+=o.q; ex+=Math.min(o.ex,o.q); ks[o.k]=1; (o.et||[]).forEach(function(e){ var t=et[e[0]]||(et[e[0]]=[0,0]); t[0]+=e[1]; t[1]+=e[2]; }); });
   if(!q&&!Object.keys(ks).length) return {k:'', q:0, ex:0, p:0, et:et};
   var p=0, n=0; Object.keys(et).forEach(function(d){ var t=et[d]; if(t[1]){ p+=Math.min(1,t[0]/t[1]); n++; } }); p=n?p/n:(q?ex/q:0);
   var kk=p>=0.999?'ok':(p>0?'and':(ks.prog?'prog':'no')); return {k:kk, q:q, ex:ex, p:p, et:et}; }
-function m3InfSet(on){ var T=M3.T, A=M3.A, M=M3.M; if(!M3.ok) return; var hd=M3.st.querySelector('.m3-infh');
+async function m3InfSet(on){ var T=M3.T, A=M3.A, M=M3.M; if(!M3.ok) return; var hd=M3.st.querySelector('.m3-infh');
   if(!on){ M3.inf=false; (M3.infObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.infObj=[]; if(hd) hd.remove(); if(M3.infXr0!=null){ M3.xr=M3.infXr0; M3.infXr0=null; try{ m3Ui(); m3Mats(); }catch(e){} } try{ m3VO(); }catch(e){} return; }
-  M3.inf=true; if(M3.infXr0==null){ M3.infXr0=!!M3.xr; M3.xr=true; try{ m3Ui(); m3Mats(); }catch(e){} }
+  M3.inf=true; if(!M3.infEl){ try{ var rr=await fetch(M3_INFEL_URL); M3.infEl=await rr.json(); }catch(e){ M3.infEl={}; } if(!M3.inf) return; } if(M3.infXr0==null){ M3.infXr0=!!M3.xr; M3.xr=true; try{ m3Ui(); m3Mats(); }catch(e){} }
   var MP=null; try{ MP=window.__infMap&&window.__infMap(); }catch(e){ MP=null; }
   if(!M3.infIx){ var own=[]; M.owners.forEach(function(n,i){ if(M3_INF_RX.test(String(n))) own[i]=1; }); var by={};
     var add=function(k,ar){ (by[k]=by[k]||[]).push(ar); };
@@ -589,13 +589,19 @@ function m3InfSet(on){ var T=M3.T, A=M3.A, M=M3.M; if(!M3.ok) return; var hd=M3.
     if(e[0]==='b'){ m4.makeScale(Math.max(b[0]-a[0],0.04)+0.03,Math.max(b[1]-a[1],0.04)+0.03,Math.max(b[2]-a[2],0.04)+0.03); m4.setPosition((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); mb.setMatrixAt(ib,m4); mb.setColorAt(ib,col); mb.userData.k[ib]=k; ib++; }
     else { d.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]); var len=Math.max(d.length(),0.01); d.divideScalar(len); q.setFromUnitVectors(up,d); p.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); sc.set(e[3]+0.02,len,e[3]+0.02); m4.compose(p,q,sc); mc.setMatrixAt(ic,m4); mc.setColorAt(ic,col); mc.userData.k[ic]=k; ic++; } }); });
   [mb,mc].forEach(function(m){ m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; m.renderOrder=12; M3.S.add(m); M3.infObj.push(m); });
+  /* eletrodutos de iluminação: traçado das plantas (camadas ELETRODUTO dos PDFs), na altura das luminárias da folha */
+  var EL=M3.infEl||{}, ek=Object.keys(EL), ne=0; ek.forEach(function(c){ ne+=EL[c].length; });
+  if(ne){ var me=new T.InstancedMesh(new T.BoxGeometry(1,1,1), new T.MeshBasicMaterial({color:0xffffff}), ne), ie=0, va=new T.Vector3(), vb=new T.Vector3(), dx=new T.Vector3(), qq=new T.Quaternion(), xa=new T.Vector3(1,0,0);
+    me.userData.k=[];
+    ek.forEach(function(c){ var st=m3InfSt('E|'+c, MP); S['E|'+c]=st; col.set(M3_INF_COR[st.k]); EL[c].forEach(function(g){ va.set(g[0],g[1],g[2]); vb.set(g[3],g[4],g[5]); dx.subVectors(vb,va); var len=Math.max(dx.length(),0.02); dx.divideScalar(len); qq.setFromUnitVectors(xa,dx); p.addVectors(va,vb).multiplyScalar(0.5); sc.set(len,0.16,0.16); m4.compose(p,qq,sc); me.setMatrixAt(ie,m4); me.setColorAt(ie,col); me.userData.k[ie]='E|'+c; ie++; }); });
+    me.instanceMatrix.needsUpdate=true; if(me.instanceColor) me.instanceColor.needsUpdate=true; me.renderOrder=13; M3.S.add(me); M3.infObj.push(me); keys=keys.concat(ek.map(function(c){ return 'E|'+c; })); }
   /* painel lateral: avanço geral + lista por desenho/folha */
   var L=keys.filter(function(k){ return k; }).sort(function(a,b){ return a.localeCompare(b); }), tq=0, tex=0, pw=0, pn=0;
   L.forEach(function(k){ var s=S[k]; tq+=s.q; tex+=s.ex; if(s.q){ pw+=s.p*s.q; pn+=s.q; } });
   var pc=pn?Math.round(pw/pn*1000)/10:0, f1=function(v){ return (Math.round(v*10)/10).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}); };
   if(!hd){ hd=document.createElement('div'); hd.className='m3-clsh m3-ilh m3-infh'; M3.st.appendChild(hd); }
-  var cnt={ok:0,and:0,prog:0,no:0,'':0}; keys.forEach(function(k){ cnt[k?S[k].k:'']+=M3.infIx[k].length; });
-  hd.innerHTML='<div class="m3-clsh-t"><b>🛤 Infraestrutura · leitos e bandejas</b><span class="m3-clsh-p" style="color:#FFD98A" title="Média das etapas (montagem, tampas, aterramento) das folhas que aparecem na maquete, ponderada pelos metros do SCON">'+f1(pc)+'%</span><button type="button" data-m3infx title="Sair">✕</button></div>'+
+  var cnt={ok:0,and:0,prog:0,no:0,'':0}; keys.forEach(function(k){ cnt[k?S[k].k:'']+=(M3.infIx[k]||[]).length; });
+  hd.innerHTML='<div class="m3-clsh-t"><b>🛤 Infraestrutura</b><span class="m3-clsh-p" style="color:#FFD98A" title="Média das etapas (montagem, tampas, aterramento) das folhas que aparecem na maquete, ponderada pelos metros do SCON">'+f1(pc)+'%</span><button type="button" data-m3infx title="Sair">✕</button></div>'+
     '<div class="m3-clsh-l">'+['ok','and','prog','no',''].map(function(k){ return '<span><i style="background:'+M3_INF_COR[k]+'"></i>'+M3_INF_TX[k]+'</span>'; }).join('')+'</div>'+
     '<div class="m3-ildw">'+L.map(function(k){ var s=S[k], et=Object.keys(s.et).map(function(d){ return d.replace(/\s*\(.*$/,'')+': '+f1(s.et[d][1]?Math.min(100,s.et[d][0]/s.et[d][1]*100):0)+'%'; }).join(' · ');
       return '<label class="m3-dwc" title="'+esc(et)+'"><input type="checkbox" data-infk="'+esc(k)+'"><span><b style="color:'+M3_INF_COR[s.k]+'">'+(s.q?f1(s.p*100)+'%':'—')+'</b> · <b>'+esc(m3InfLbl(k))+'</b>'+(s.q?' · '+Math.round(s.q).toLocaleString('pt-BR')+' m':'')+(et?'<br><small>'+esc(et)+'</small>':'')+'</span></label>'; }).join('')+'</div>';
@@ -616,7 +622,7 @@ function m3InfFocus(sel){ var T=M3.T, any=Object.keys(sel).length, col=new T.Col
    (de/para) pelo caminho das bandejas, eletrocalhas e eletrodutos do modelo, na cor da situação do circuito */
 /* não precisam de caminho (dona 15/12): motores dos sopradores M-SF (cancelados), PN-12721 (cancelado), circuitos EXCEDENTE (complemento do circuito sem o -02) */
 var M3_CAB_SKIP=/^M-SF-|^PN-12-?721$|EXC?E[N]?DENTE/i;
-var M3_CAB_URL='maq/cab3d.json?v=3', M3_CAB_COR={ok:'#2ECC71',and:'#FFC107',int:'#FFC107',canc:'#64748B',no:'#EF4444'};
+var M3_CAB_URL='maq/cab3d.json?v=5', M3_CAB_COR={ok:'#2ECC71',and:'#FFC107',int:'#FFC107',canc:'#64748B',no:'#EF4444'};
 
 /* símbolo de continuação (T em pé) + texto "segue para … ≈ N m" para circuito que vem de fora da UDA */
 function m3TxtSprite(txt, cor){ var T=M3.T, cv=document.createElement('canvas'), x=cv.getContext('2d'); x.font='bold 30px sans-serif'; var w=Math.ceil(x.measureText(txt).width)+28; cv.width=w; cv.height=46;
