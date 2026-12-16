@@ -550,7 +550,9 @@ function m3EscSet(e){ M3.esc=e||'maq'; var w=M3.el; if(!w) return; var sel=w.que
 
 /* 15/12 (dona): CIRCUITOS TAGUEADOS no escopo Equipamentos — ao escolher um equipamento (clique ou busca), aparecem os circuitos dele
    (de/para) pelo caminho das bandejas, eletrocalhas e eletrodutos do modelo, na cor da situação do circuito */
-var M3_CAB_URL='maq/cab3d.json?v=2', M3_CAB_COR={ok:'#2ECC71',and:'#FFC107',int:'#FFC107',canc:'#64748B',no:'#EF4444'};
+/* não precisam de caminho (dona 15/12): motores dos sopradores M-SF (cancelados), PN-12721 (cancelado), circuitos EXCEDENTE (complemento do circuito sem o -02) */
+var M3_CAB_SKIP=/^M-SF-|^PN-12-?721$|EXC?E[N]?DENTE/i;
+var M3_CAB_URL='maq/cab3d.json?v=3', M3_CAB_COR={ok:'#2ECC71',and:'#FFC107',int:'#FFC107',canc:'#64748B',no:'#EF4444'};
 
 /* símbolo de continuação (T em pé) + texto "segue para … ≈ N m" para circuito que vem de fora da UDA */
 function m3TxtSprite(txt, cor){ var T=M3.T, cv=document.createElement('canvas'), x=cv.getContext('2d'); x.font='bold 30px sans-serif'; var w=Math.ceil(x.measureText(txt).width)+28; cv.width=w; cv.height=46;
@@ -586,7 +588,8 @@ async function m3CabAll(on){ var T=M3.T; (M3.cabX||[]).forEach(function(o){ M3.S
     D[k].l.forEach(function(pl){ for(var i=1;i<pl.length;i++){ P.push(pl[i-1][0],pl[i-1][1],pl[i-1][2],pl[i][0],pl[i][1],pl[i][2]); Cc.push(col.r,col.g,col.b,col.r,col.g,col.b); } }); });
   var g=new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P,3)); g.setAttribute('color', new T.Float32BufferAttribute(Cc,3));
   var m=new T.LineSegments(g, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.9, depthTest:false})); m.renderOrder=24; M3.S.add(m); M3.cabAllM=m;
-  var falt=[]; try{ var IX=window.__cabIx||{}; Object.keys(IX).forEach(function(k){ var x=IX[k]; if(!x||!x.s||x.s.k==='canc') return; if(!D[k]) falt.push(k); }); }catch(e){}
+  var cancEq=function(t){ var r=t&&ST.byTag&&ST.byTag[t]; return !!(r&&r.d&&/CANCELADO/i.test(String(r.d.status||''))); };
+  var falt=[]; try{ var IX=window.__cabIx||{}; Object.keys(IX).forEach(function(k){ var x=IX[k]; if(!x||!x.s||x.s.k==='canc') return; var c=x.c||{}, o=x.o||{}, de=c.de||o.de, pa=c.para||o.para; if(cancEq(de)||cancEq(pa)||M3_CAB_SKIP.test(String(de||''))||M3_CAB_SKIP.test(String(pa||''))) return; if(!D[k]) falt.push(k); }); }catch(e){}
   var tot=N.ok+N.and+N.no, pc=tot?Math.round(N.ok/tot*1000)/10:0;
   hd=document.createElement('div'); hd.className='m3-clsh m3-cabh'; M3.st.appendChild(hd);
   hd.innerHTML='<div class="m3-clsh-t"><b>Circuitos tagueados</b><span class="m3-clsh-p">'+String(pc).replace('.',',')+'%</span><span class="m3-clsh-s">concluídos · '+N.ok+' de '+tot+'</span><button type="button" data-m3cabx title="Fechar">✕</button></div>'+
@@ -696,7 +699,7 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
   /* painéis de iluminação (PL/PLE) sempre à vista no escopo Iluminação, na cor da situação de instalação */
   var PNs={}; Object.keys(D.pn||{}).forEach(function(c){ var t=D.pn[c]; if(t) PNs[t]=1; }); var pnL=[];
   Object.keys(PNs).forEach(function(t){ var pp2=m3TP(t); if(!pp2) return; var k=''; try{ var rr=ST.byTag&&ST.byTag[t]; if(rr) k=m3ClsSit(rr); }catch(e){} pnL.push({t:t,p:pp2,k:k}); });
-  if(pnL.length){ var pg=new T.BoxGeometry(1,1,1), pm2=new T.InstancedMesh(pg, new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85, depthTest:false}), pnL.length), q3=new T.Matrix4(), c3=new T.Color();
+  if(pnL.length){ var pg=new T.BoxGeometry(1,1,1), pm2=new T.InstancedMesh(pg, new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85}), pnL.length), q3=new T.Matrix4(), c3=new T.Color();
     pnL.forEach(function(o,i){ var sz=o.p.s; q3.makeScale(Math.max(0.9,sz[0])+0.3, Math.max(1.2,sz[1])+0.3, Math.max(0.9,sz[2])+0.3); q3.setPosition(o.p.c[0],o.p.c[1],o.p.c[2]); pm2.setMatrixAt(i,q3); c3.set((M3_CLS_COR[o.k]||['#94A3B8'])[0]); pm2.setColorAt(i,c3); });
     pm2.instanceMatrix.needsUpdate=true; if(pm2.instanceColor) pm2.instanceColor.needsUpdate=true; pm2.renderOrder=24; M3.S.add(pm2); M3.ilObj.push(pm2); }
   M3.ilPnN={n:pnL.length, ok:pnL.filter(function(o){ return o.k==='ok'||o.k==='pend'; }).length};
@@ -769,13 +772,18 @@ function m3IlTour(){ if(!M3.il) return; var T=M3.T;
     }
     /* sai e mostra o desenho de fora */
     push(new T.Vector3(cx+ext*0.7, cy+ext*0.55, cz-ext*0.5), new T.Vector3(cx,cy,cz), 10); segs[segs.length-1].d+=2000; });
-  if(!segs.length) return; M3.ctl.go=null; if(M3.nav==='walk') m3SetNav('orb'); M3.ilTour={segs:segs, i:0, t0:performance.now()}; m3IlTourTxt(true); }
+  if(!segs.length) return; M3.ctl.go=null; if(M3.nav==='walk') m3SetNav('orb');
+  /* caminho contínuo e suave (sem paradas a cada ponto): curva pelos pontos, velocidade constante */
+  var P=[segs[0].a], LK=[segs[0].la]; segs.forEach(function(g){ if(g.b.distanceTo(P[P.length-1])>0.5){ P.push(g.b); LK.push(g.lb); } });
+  if(P.length<2){ P.push(P[0].clone().add(new T.Vector3(0.1,0,0))); LK.push(LK[0]); }
+  var cP=new T.CatmullRomCurve3(P,false,'centripetal',0.5), cL=new T.CatmullRomCurve3(LK,false,'centripetal',0.5), len=cP.getLength();
+  M3.ilLk=null; M3.ilTour={cP:cP, cL:cL, d:Math.max(12000, len/6*1000), t0:performance.now()}; m3IlTourTxt(true); }
 function m3IlTick(t){ var cam=M3.cam, T=M3.T;
   if(M3.ilBlue){ M3.ilBlue.material.opacity=0.35+0.65*Math.abs(Math.sin(t/260)); }
 
-  var TR=M3.ilTour; if(TR){ var sg=TR.segs[TR.i], u=(performance.now()-TR.t0)/sg.d;
-    if(u>=1){ TR.i++; TR.t0=performance.now(); if(TR.i>=TR.segs.length){ M3.ilTour=null; m3IlTourTxt(false); var C=M3.ctl, tg=sg.lb.clone(), d=new T.Vector3().subVectors(cam.position,tg), r=d.length(); C.tg.copy(tg); C.r=r; C.ph=Math.acos(Math.max(-1,Math.min(1,d.y/r))); C.th=Math.atan2(d.x,d.z); } }
-    else { var e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2; cam.position.lerpVectors(sg.a,sg.b,e); cam.lookAt(new T.Vector3().lerpVectors(sg.la,sg.lb,e)); } }
+  var TR=M3.ilTour; if(TR){ var u=(performance.now()-TR.t0)/TR.d;
+    if(u>=1){ M3.ilTour=null; m3IlTourTxt(false); var C=M3.ctl, tg=TR.cL.getPointAt(1), d=new T.Vector3().subVectors(cam.position,tg), r=Math.max(1,d.length()); C.tg.copy(tg); C.r=r; C.ph=Math.acos(Math.max(-1,Math.min(1,d.y/r))); C.th=Math.atan2(d.x,d.z); }
+    else { var e=0.5*u+0.5*u*u*(3-2*u); cam.position.copy(TR.cP.getPointAt(e)); var lk=TR.cL.getPointAt(Math.min(1,e+0.01)); if(!M3.ilLk) M3.ilLk=lk.clone(); M3.ilLk.lerp(lk,0.08); cam.lookAt(M3.ilLk); } }
   /* 10 luzes reais nas acesas mais próximas da câmera */
   var L=M3.ilOn||[], P=cam.position, best=L.map(function(o,i){ var dx=o.p[0]-P.x, dy=o.p[1]-P.y, dz=o.p[2]-P.z; return [dx*dx+dy*dy+dz*dz,i]; }).sort(function(a,b){ return a[0]-b[0]; }).slice(0,(M3.ilPL||[]).length);
   (M3.ilPL||[]).forEach(function(l,i){ var b=best[i]; if(!b){ l.intensity=0; return; } var o=L[b[1]]; l.position.set(o.p[0],o.p[1]-0.4,o.p[2]); l.intensity=b[0]<90000?7:0; }); }
