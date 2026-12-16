@@ -754,7 +754,7 @@ function m3ClsTick(t){ var m=M3.clsM, L=M3.clsL||[], col=M3.T&&new M3.T.Color(),
 /* 15/12 (dona): ILUMINAÇÃO NA MAQUETE — piloto pipe-rack (CHZ-226 fl.1-3) e cable-rack (CHZ-228). Luminárias das plantas encaixadas no modelo pelos eixos
    (A…Z, 4/5, cable-rack 1/1A e A1…A9; conferido pelos painéis ±1–2 m) e presas à luminária do modelo mais próxima (212 de 251 a menos de 2,5 m).
    Noite: instalada acende (brilho + luz no piso + luz real perto da câmera), não instalada vermelha, em programação azul cintilante, em andamento âmbar; tomada não acende — verde se instalada. */
-var M3_IL_URL='maq/ilum3d.json?v=22';
+var M3_IL_URL='maq/ilum3d.json?v=23';
 var M3_IL_TS={g:'Acesas',y:'Andamento',b:'Programação',r:'Não instaladas','':'Sem info'};
 var M3_IL_COR={g:'#FFD98A',y:'#FFB020',b:'#2F8CFF',r:'#EF4444','':'#94A3B8'}, M3_IL_TX={g:'Instalada (acesa)',y:'Em andamento',b:'Em programação',r:'Não instalada','':'Sem informação no SCON'};
 function m3IlSt(code){ try{ return (window.__ilSt&&window.__ilSt(code))||{st:''}; }catch(e){ return {st:''}; } }
@@ -800,7 +800,14 @@ function m3IlLblTick(){ var lb=M3.st&&M3.st.querySelector('.m3-illbl'); if(!lb||
 /* 16/12 (dona): áreas separadas (uma por área), com as folhas de desenho como subitens — mesma divisão por folha do relatório visual (RVIL_AREA) */
 var M3_IL_AREA={'CHZ-229':'110','CHZ-227':'120','CHZ-227|FL2-3':'150','CHZ-230|FL1-2':'210','CHZ-230|FL2-2':'220','CHZ-260':'230','CHZ-231':'240','CHZ-231|FL5-7':'250','CHZ-231|FL6-7':'250','CHZ-226|FL1-3':'310','CHZ-226|FL2-3':'320','CHZ-226|FL3-3':'330','CHZ-228':'340','CHZ-262|FL3-6':'410','CHZ-262|FL1-6':'420','CHZ-262|FL4-6':'420','CHZ-262|FL2-6':'430','CHZ-262|FL5-6':'430','CHZ-262|FL6-6':'430'};
 function m3IlAreaPid(D,pid){ var f=(D.fls||{})[pid]; if(!f) return ''; var b=f.doc, k=b+'|FL'+f.fl+'-'+f.nf; return M3_IL_AREA[k]||M3_IL_AREA[b]||(/^JEI-/.test(b)?'140':''); }
-function m3IlAvPids(D,pids){ var q=0, ex=0, P={}; pids.forEach(function(p){ P[p]=1; }); Object.keys(D.cl2||{}).forEach(function(c){ var L=D.cl2[c], tot=0, n=0; L.forEach(function(e){ tot+=e[2]; if(P[e[0]]) n+=e[2]; }); if(!n) return; var s=m3IlSt(c)||{}; if(!s.q) return; var f=n/tot; q+=s.q*f; ex+=Math.min(s.ex||0,s.q)*f; }); return q?{p:ex/q, q:q, ex:ex}:null; }
+/* 16/12 (dona: "bate com os números dos painéis?"): avanço por área/folha igual ao Relatório visual de Iluminação da plataforma
+   (rvilLinhas: componentes de Iluminação do SCON, % de cada componente repartido nos trechos de desenho/folha/área pela quantidade) */
+function m3IlRv(){ if(M3.ilRvT && Date.now()-M3.ilRvT<5000) return M3.ilRv; M3.ilRvT=Date.now(); try{ var X=window.__ilTr?window.__ilTr():null; if(X){ var A={}; X.forEach(function(x){ var p=x.q>0?Math.min(1,Math.max(0,x.ex/x.q)):0; (x.tr||[]).forEach(function(t){ var m=/(CHZ|JEI)-\s*(\d+)/.exec(String(t.des||'')); if(!m) return; var b=m[1]+'-'+(m[1]==='JEI'?('000'+m[2]).slice(-3):m[2]); var f=String(t.fl||'').trim()||null, k=b+'|'+(f||''), o=A[k]||(A[k]={base:b, folha:f, prev:0, exec:0}), q=+t.q||0; o.prev+=q; o.exec+=q*p; }); }); M3.ilRv=Object.keys(A).map(function(k){ return A[k]; }); } else M3.ilRv=null; }catch(e){ M3.ilRv=null; } return M3.ilRv; }
+function m3IlAvPids(D,pids){ var R=m3IlRv(); if(!R) return m3IlAvPids0(D,pids); var q=0, ex=0;
+  pids.forEach(function(pid){ var f=(D.fls||{})[pid]; if(!f) return; var key='FL'+f.fl+'-'+f.nf;
+    R.forEach(function(r){ if(r.base!==f.doc) return; var ok=r.folha?r.folha===key:(f.nf===1||f.fl===1); if(ok){ q+=r.prev; ex+=r.exec; } }); });
+  return q?{p:Math.min(1,ex/q), q:q, ex:ex}:null; }
+function m3IlAvPids0(D,pids){ var q=0, ex=0, P={}; pids.forEach(function(p){ P[p]=1; }); Object.keys(D.cl2||{}).forEach(function(c){ var L=D.cl2[c], tot=0, n=0; L.forEach(function(e){ tot+=e[2]; if(P[e[0]]) n+=e[2]; }); if(!n) return; var s=m3IlSt(c)||{}; if(!s.q) return; var f=n/tot; q+=s.q*f; ex+=Math.min(s.ex||0,s.q)*f; }); return q?{p:ex/q, q:q, ex:ex}:null; }
 function m3IlAreas(D){ var A={}, ord=[]; (D.dw||[]).forEach(function(w){ w.pids.forEach(function(pid){ var a=m3IlAreaPid(D,pid)||w.doc; if(!A[a]){ A[a]={a:a, pids:[]}; ord.push(a); } A[a].pids.push(pid); }); });
   ord.sort(function(x,y){ return (parseInt(x)||9999)-(parseInt(y)||9999); }); return ord.map(function(a){ return A[a]; }); }
 function m3IlPct(av){ return (Math.round(av.p*1000)/10).toLocaleString('pt-BR',{minimumFractionDigits:1}); }
@@ -808,16 +815,17 @@ function m3IlCor(p){ return p>=0.995?'#7CFFB2':p>=0.4?'#FFD98A':'#FF8A8A'; }
 function m3IlSelPids(){ return [].slice.call(M3.st.querySelectorAll('[data-ilf]:checked')).map(function(i){ return i.getAttribute('data-ilf'); }); }
 function m3IlFocusSel(){ var P=m3IlSelPids(); if(!P.length||!M3.ilD) return; var lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9], n=0; M3.ilD.L.forEach(function(r){ if(P.indexOf(r[7])<0) return; n++; for(var k=0;k<3;k++){ lo[k]=Math.min(lo[k],r[1+k]); hi[k]=Math.max(hi[k],r[1+k]); } }); if(n) try{ m3FocusBox([lo,hi]); M3.selBox.visible=false; }catch(e){} }
 async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelector('.m3-ilh');
-  if(!on){ if(!M3.ilKeepSel) M3.ilSelP=null; (M3.glow||[]).forEach(function(sp){ sp.visible=true; }); if(M3.pts) M3.pts.visible=true; var lbx=M3.st&&M3.st.querySelector('.m3-illbl'); if(lbx) lbx.remove(); M3.ilA=null; M3.il=false; M3.ilTour=null; (M3.ilObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.ilObj=[]; (M3.ilPL||[]).forEach(function(l){ M3.S.remove(l); }); M3.ilPL=[]; m3IlRoute(null); if(M3.ilPn){ M3.S.remove(M3.ilPn); M3.ilPn=null; } if(hd) hd.remove(); try{ m3VO(); }catch(e){} try{ m3IlForno(false); }catch(e){} m3IlNight(false); if(M3.el) M3.el.classList.remove('m3-ilon'); return; }
+  if(!on){ if(!M3.ilKeepSel){ M3.ilSelP=null; M3.ilCirc=null; } (M3.glow||[]).forEach(function(sp){ sp.visible=true; }); if(M3.pts) M3.pts.visible=true; var lbx=M3.st&&M3.st.querySelector('.m3-illbl'); if(lbx) lbx.remove(); M3.ilA=null; M3.il=false; M3.ilTour=null; (M3.ilObj||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.ilObj=[]; (M3.ilPL||[]).forEach(function(l){ M3.S.remove(l); }); M3.ilPL=[]; m3IlRoute(null); if(M3.ilPn){ M3.S.remove(M3.ilPn); M3.ilPn=null; } if(M3.ilSel){ M3.S.remove(M3.ilSel); if(M3.ilSel.geometry) M3.ilSel.geometry.dispose(); M3.ilSel=null; }   /* 16/12: ao sair da Iluminação não fica nada do circuito na maquete */ if(hd) hd.remove(); try{ m3VO(); }catch(e){} try{ m3IlForno(false); }catch(e){} m3IlNight(false); if(M3.el) M3.el.classList.remove('m3-ilon'); return; }
   if(M3.cls) m3ClsSet(''); m3StopTour(); M3.il=true; if(M3.el) M3.el.classList.add('m3-ilon');
   var D=M3.ilD; if(!D){ try{ var r=await fetch(M3_IL_URL); D=M3.ilD=await r.json(); }catch(e){ D=null; } } if(!D||!M3.il){ M3.il=false; return; }
-  if(M3.xr){ M3.xr=false; m3Ui(); m3Mats(); } var DIA=!!M3.ilDia&&!M3.ilAll; m3IlNight(!DIA); (M3.glow||[]).forEach(function(sp){ sp.visible=!DIA; }); if(M3.pts) M3.pts.visible=!DIA;   /* luzes apagadas: nada brilhando (nem o fogo dos fornos) */ try{ m3IlForno(true); }catch(e){}
+  if(M3.xr){ M3.xr=false; m3Ui(); m3Mats(); } var DIA=(!!M3.ilDia||!!M3.ilCirc)&&!M3.ilAll;   /* circuito filtrado: sem luz, luminárias na cor da situação (verde instalada, vermelho não) */ m3IlNight(!DIA); (M3.glow||[]).forEach(function(sp){ sp.visible=!DIA; }); if(M3.pts) M3.pts.visible=!DIA;   /* luzes apagadas: nada brilhando (nem o fogo dos fornos) */ try{ m3IlForno(true); }catch(e){}
   var by={g:[],y:[],b:[],r:[],'':[]}, tom=[], N={g:0,y:0,b:0,r:0,'':0}, NT={g:0,o:0};
   /* 16/12 (dona): com áreas/folhas marcadas, só elas aparecem acesas na maquete */
   var SELP=(M3.ilSelP&&M3.ilSelP.length&&!M3.ilAll)?M3.ilSelP:null;
-  M3.ilL=D.L.filter(function(a){ return !SELP||SELP.indexOf(a[7])>=0; }).map(function(a){ var st=M3.ilAll?'g':(m3IlSt(a[0]).st||''); return {c:a[0], p:[a[1],a[2],a[3]], n:a[4], w:a[5], tom:!!a[6], st:st}; });
+  var CIR=M3.ilAll?null:M3.ilCirc;   /* circuito filtrado: só as luminárias dele acesas */
+  M3.ilL=D.L.filter(function(a){ return (!SELP||SELP.indexOf(a[7])>=0) && (!CIR||a[0]===CIR); }).map(function(a){ var st=M3.ilAll?'g':(m3IlSt(a[0]).st||''); return {c:a[0], p:[a[1],a[2],a[3]], n:a[4], w:a[5], tom:!!a[6], st:st}; });
   /* 16/12 (dona): luminárias que existem no modelo e não têm ponto na planta — na visão de entrega acendem; no status real ficam cinza (sem informação) */
-  var MX=(SELP?[]:(D.mx||[])).map(function(p){ return {c:'', p:p, n:1, w:'', tom:false, st:M3.ilAll?'g':'mx'}; }); M3.ilMx=MX.length;
+  var MX=((SELP||CIR)?[]:(D.mx||[])).map(function(p){ return {c:'', p:p, n:1, w:'', tom:false, st:M3.ilAll?'g':'mx'}; }); M3.ilMx=MX.length;
   M3.ilL.forEach(function(o){ if(o.tom){ tom.push(o); if(o.st==='g') NT.g+=o.n; else NT.o+=o.n; return; } by[o.st].push(o); N[o.st]+=o.n; });
   MX.forEach(function(o){ if(o.st==='g') by.g.push(o); });
   M3.ilObj=[];
@@ -837,9 +845,9 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
         var m5=new T.Points(g5, new T.PointsMaterial({size:6, color:new T.Color(DC[k]), sizeAttenuation:false, depthWrite:false})); m5.renderOrder=23; m5.frustumCulled=false; M3.S.add(m5); M3.ilObj.push(m5); }); }
     M3.ilRed=null; M3.ilBlue=null; M3.ilHalo=null; M3.ilHaloD=null; M3.ilFloor=null;
   } else {
-  M3.ilHalo=pts(gS, M3_IL_COR.g, 7, 1); M3.ilHaloD=pts(gD, M3_IL_COR.g, 5, 1); pts(by.g, '#FFF6DA', 2.2, 1);   /* halo + núcleo das acesas */
+  M3.ilHalo=pts(gS, M3_IL_COR.g, CIR?2.4:7, 1); M3.ilHaloD=pts(gD, M3_IL_COR.g, CIR?2.4:5, 1);   /* com circuito filtrado o brilho fica pequeno para não esconder o encaminhamento */ pts(by.g, '#FFF6DA', 2.2, 1);   /* halo + núcleo das acesas */
   /* luz no piso / na estrutura abaixo de cada luminária acesa */
-  if(by.g.length){ var cg=new T.CircleGeometry(1,24); cg.rotateX(-Math.PI/2); var pm=new T.InstancedMesh(cg, new T.MeshBasicMaterial({map:M3.tex, color:new T.Color('#FFC86B'), transparent:true, opacity:0.62, depthWrite:false, blending:T.AdditiveBlending}), by.g.length), q=new T.Matrix4();
+  if(by.g.length&&!CIR){ var cg=new T.CircleGeometry(1,24); cg.rotateX(-Math.PI/2); var pm=new T.InstancedMesh(cg, new T.MeshBasicMaterial({map:M3.tex, color:new T.Color('#FFC86B'), transparent:true, opacity:0.62, depthWrite:false, blending:T.AdditiveBlending}), by.g.length), q=new T.Matrix4();
     by.g.forEach(function(o,i){ var y0=o.p[1]>M3.gy+6?o.p[1]-3.2:M3.gy+0.06, k=Math.max(3.4, 7/Math.pow(Math.max(1,o.dn),0.3)); q.makeScale(k,1,k); q.setPosition(o.p[0], y0, o.p[2]); pm.setMatrixAt(i,q); }); pm.instanceMatrix.needsUpdate=true; pm.renderOrder=20; pm.frustumCulled=false; M3.S.add(pm); M3.ilObj.push(pm); M3.ilFloor=pm; }
   pts(by.y, M3_IL_COR.y, 3.2, 0.9); M3.ilRed=pts(by.r, '#C0393B', 1.6, 0.75); M3.ilRed.material.blending=T.NormalBlending; pts(by[''], M3_IL_COR[''], 2, 0.6); if(!M3.ilAll) pts(MX, '#94A3B8', 1.6, 0.7); M3.ilBlue=pts(by.b, M3_IL_COR.b, 4, 1);
   }
@@ -888,8 +896,8 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
   /* 16/12 (dona): lista própria (no lugar da lista do navegador) — circuito com encaminhamento em azul, sem encaminhamento em preto */
   var qi=hd.querySelector('.m3-ilq'), sg=hd.querySelector('.m3-ilsug'), RTc=D.rt||{}, CODS=Object.keys(cods).sort();
   var sgShow=function(){ var q=String(qi.value||'').trim().toUpperCase(), L=CODS.filter(function(c){ return !q||c.indexOf(q)>=0; });
-    sg.innerHTML=L.length?L.map(function(c){ var ok=RTc[c]&&RTc[c].length; return '<div data-c="'+esc(c)+'" class="'+(ok?'ok':'')+'" title="'+(ok?'Com encaminhamento na maquete':'Sem encaminhamento definido')+'">'+esc(c)+'</div>'; }).join(''):'<em>Nenhum circuito</em>'; sg.hidden=false; };
-  qi.onfocus=sgShow; qi.oninput=sgShow;
+    sg.innerHTML=L.length?L.map(function(c){ var rk=(D.rtok||{})[c]||[0,1], ok=rk[1]>0&&rk[0]>=rk[1]; return '<div data-c="'+esc(c)+'" class="'+(ok?'ok':'')+'" title="'+(ok?'Encaminhamento definido até todas as luminárias':(rk[0]?'Encaminhamento só até '+rk[0]+' de '+rk[1]+' luminárias':'Sem encaminhamento definido'))+'">'+esc(c)+(!ok&&rk[0]?' <small style="font-weight:600;color:#666">(parcial '+rk[0]+'/'+rk[1]+')</small>':'')+'</div>'; }).join(''):'<em>Nenhum circuito</em>'; sg.hidden=false; };
+  qi.onfocus=sgShow; qi.oninput=function(){ if(!String(qi.value||'').trim()&&M3.ilCirc){ m3IlCirc(''); return; } sgShow(); };
   qi.onkeydown=function(ev){ if(ev.key==='Enter'){ sg.hidden=true; m3IlCirc(String(qi.value||'').trim().toUpperCase()); } else if(ev.key==='Escape') sg.hidden=true; };
   qi.onblur=function(){ setTimeout(function(){ sg.hidden=true; }, 200); };
   sg.onmousedown=function(ev){ var d=ev.target.closest('[data-c]'); if(!d) return; ev.preventDefault(); qi.value=d.getAttribute('data-c'); sg.hidden=true; m3IlCirc(qi.value); };
@@ -906,10 +914,11 @@ async function m3IlSet(on){ if(!M3.ok) return; var T=M3.T, hd=M3.st.querySelecto
 /* circuito: destaca as luminárias e liga painel → luminárias (trajeto pela sequência das luminárias na planta — aproximado) */
 function m3IlRoute(PL){ var T=M3.T; if(M3.ilR){ M3.ilR.forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); } M3.ilR=[]; if(!PL) return;
   /* 16/12 (dona: encaminhamento "flutuando"): o trajeto respeita a profundidade (fica no lugar, por trás da estrutura) e aparece fraco onde está escondido */
-  var mat=new T.MeshBasicMaterial({color:0x38E1FF}), matX=new T.MeshBasicMaterial({color:0x38E1FF, transparent:true, opacity:0.28, depthTest:false, depthWrite:false});
+  var cc=0x38E1FF; if(M3.ilCirc){ try{ var cs=window.__cabSt?window.__cabSt(M3.ilCirc):null, kk=(cs&&cs.k)||''; if(kk==='int') kk='and'; if(M3_CAB_COR[kk]) cc=new T.Color(M3_CAB_COR[kk]); }catch(e){} }
+  var mat=new T.MeshBasicMaterial({color:cc}), matX=new T.MeshBasicMaterial({color:cc, transparent:true, opacity:M3.ilCirc?0.95:0.28, depthTest:false, depthWrite:false});
   PL.forEach(function(L){ var Q=[]; L.forEach(function(p){ var l=Q[Q.length-1]; if(!l || Math.abs(l[0]-p[0])+Math.abs(l[1]-p[1])+Math.abs(l[2]-p[2])>0.05) Q.push(p); }); if(Q.length<2) return;
     var path=new T.CurvePath(); for(var i=1;i<Q.length;i++) path.add(new T.LineCurve3(new T.Vector3(Q[i-1][0],Q[i-1][1],Q[i-1][2]), new T.Vector3(Q[i][0],Q[i][1],Q[i][2])));
-    var tg=new T.TubeGeometry(path, Math.max(4,(Q.length-1)*4), 0.12, 6, false), tb=new T.Mesh(tg, mat), tx=new T.Mesh(tg, matX); tb.renderOrder=5; tx.renderOrder=25; M3.S.add(tb); M3.S.add(tx); M3.ilR.push(tb); M3.ilR.push(tx); }); }
+    var tg=new T.TubeGeometry(path, Math.max(4,(Q.length-1)*4), 0.12, 6, false), tb=new T.Mesh(tg, mat), tx=new T.Mesh(tg, matX); tb.renderOrder=5; tx.renderOrder=31; M3.S.add(tb); M3.S.add(tx); M3.ilR.push(tb); M3.ilR.push(tx); }); }
 /* trajeto ortogonal (sem cortar o ar): sobe do painel até a altura da bandeja (logo acima das luminárias), segue pelos eixos da estrutura (x e z) e desce em cada luminária */
 function m3IlCaminho(pp, pts){ var H=Math.max.apply(null, pts.map(function(p){ return p[1]; }))+1.2, rest=pts.slice(), out=[], cur, trunk=[];
   if(pp){ var c=pp.c, b=[c[0], Math.max(M3.gy+1.5, c[1]), c[2]]; trunk.push(b, [b[0],H,b[2]]); cur=[b[0],H,b[2]]; } else { var f=rest[0]; cur=[f[0],H,f[2]]; trunk.push(cur); }
@@ -918,7 +927,11 @@ function m3IlCaminho(pp, pts){ var H=Math.max.apply(null, pts.map(function(p){ r
     if(dz>=dx){ trunk.push([cur[0],H,nx[2]]); } else { trunk.push([nx[0],H,cur[2]]); }
     cur=[nx[0],H,nx[2]]; trunk.push(cur); out.push([cur, nx]); }
   out.unshift(trunk); return out; }
-function m3IlCirc(code){ var hd=M3.st&&M3.st.querySelector('.m3-ilh'), out=hd&&hd.querySelector('.m3-ilr'), T=M3.T; m3IlRoute(null); if(M3.ilPn){ M3.S.remove(M3.ilPn); M3.ilPn.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); M3.ilPn=null; } if(M3.ilSel){ M3.S.remove(M3.ilSel); M3.ilSel=null; } if(!code){ if(out) out.textContent=''; return; }
+function m3IlCirc(code){ code=String(code||'').trim().toUpperCase();
+  if((M3.ilCirc||'')===code) return m3IlCircDraw(code);
+  M3.ilCirc=code||null; var h0=M3.st&&M3.st.querySelector('.m3-ilh'), top=h0?h0.scrollTop:0; M3.ilKeepSel=true; M3.ilNoFly=true; m3IlSet(false); M3.ilKeepSel=false;
+  m3IlSet(true).then(function(){ M3.ilNoFly=false; var h2=M3.st.querySelector('.m3-ilh'), q=h2&&h2.querySelector('.m3-ilq'); if(h2) h2.scrollTop=top; if(q) q.value=code; if(code) m3IlCircDraw(code); }); }
+function m3IlCircDraw(code){ var hd=M3.st&&M3.st.querySelector('.m3-ilh'), out=hd&&hd.querySelector('.m3-ilr'), T=M3.T; m3IlRoute(null); if(M3.ilPn){ M3.S.remove(M3.ilPn); M3.ilPn.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); M3.ilPn=null; } if(M3.ilSel){ M3.S.remove(M3.ilSel); M3.ilSel=null; } if(!code){ if(out) out.textContent=''; return; }
   var L=(M3.ilL||[]).filter(function(o){ return o.c===code; }); if(!L.length){ if(out) out.textContent='Circuito ainda não colocado na maquete.'; return; }
   var pn=(M3.ilD.pn||{})[code], pp=pn&&m3TP(pn), rest=L.map(function(o){ return o.p; }), seq=[], cur=pp?pp.c:rest[0];
   var RT=(M3.ilD.rt||{})[code], PLs=(RT&&RT.length)?RT:[];   /* sem trajeto pelas bandejas: não desenha caminho inventado (dona: circuito não pode flutuar) */
@@ -927,7 +940,7 @@ function m3IlCirc(code){ var hd=M3.st&&M3.st.querySelector('.m3-ilh'), out=hd&&h
   if(pp){ var cor=new T.Color((M3_CLS_COR[pk]||['#94A3B8'])[0]), sz=[Math.max(0.8,pp.s[0])+0.5, Math.max(0.8,pp.s[1])+0.5, Math.max(0.8,pp.s[2])+0.5], bx=new T.BoxGeometry(sz[0],sz[1],sz[2]);
     var gpn=new T.Group(), f=new T.Mesh(bx, new T.MeshBasicMaterial({color:cor, transparent:true, opacity:0.55, depthTest:false})), w=new T.LineSegments(new T.EdgesGeometry(bx), new T.LineBasicMaterial({color:cor, depthTest:false}));
     f.renderOrder=29; w.renderOrder=30; gpn.add(f); gpn.add(w); gpn.position.set(pp.c[0],pp.c[1],pp.c[2]); M3.S.add(gpn); M3.ilPn=gpn; } m3IlRoute(PLs); PLs.forEach(function(L){ L.forEach(function(p){ seq.push(p); }); }); rest.forEach(function(p){ seq.push(p); }); if(pp) seq.push(pp.c);
-  var g=new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([].concat.apply([], L.map(function(o){ return o.p; }))),3)); M3.ilSel=new T.Points(g, (M3.ilDia&&!M3.ilAll)?new T.PointsMaterial({size:8, color:0x38E1FF, sizeAttenuation:false, depthWrite:false}):new T.PointsMaterial({size:9, map:M3.tex, color:0x38E1FF, transparent:true, depthWrite:false, depthTest:false, blending:T.AdditiveBlending}));   /* 16/12 (dona): luzes apagadas = nada brilhando; a luminária do circuito fica só marcada */ M3.ilSel.renderOrder=26; M3.S.add(M3.ilSel);
+  var g=new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([].concat.apply([], L.map(function(o){ return o.p; }))),3)); M3.ilSel=new T.Points(g, (M3.ilDia&&!M3.ilAll)?new T.PointsMaterial({size:8, color:0x38E1FF, sizeAttenuation:false, depthWrite:false}):new T.PointsMaterial({size:4, map:M3.tex, color:0x38E1FF, transparent:true, depthWrite:false, depthTest:false, blending:T.AdditiveBlending}));   /* 16/12 (dona): luzes apagadas = nada brilhando; a luminária do circuito fica só marcada */ M3.ilSel.renderOrder=26; M3.S.add(M3.ilSel);
   var st=m3IlSt(code), n=L.reduce(function(a,o){ return a+o.n; },0);
   if(out) out.innerHTML='<b>'+esc(code)+'</b> · '+n+' ponto(s)'+(pn?' · painel <b style="color:'+((M3_CLS_COR[pk]||['#cbd5e1'])[0])+'">'+esc(pn)+'</b>'+(pk?' ('+esc(M3_CLS_COR[pk][1].toLowerCase())+')':''):'')+' · '+esc(M3_IL_TX[st.st||'']||'')+(st.q?' ('+st.ex+' de '+st.q+' no SCON)':'')+'<br><em>'+((M3.ilD.rt||{})[code]?'Trajeto pelos eletrodutos das plantas e pelas bandejas, do painel até as luminárias':'Trajeto ainda não traçado na maquete')+'</em>';
   var lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; seq.forEach(function(p){ for(var k=0;k<3;k++){ lo[k]=Math.min(lo[k],p[k]); hi[k]=Math.max(hi[k],p[k]); } }); try{ m3FocusBox([lo,hi]); M3.selBox.visible=false; }catch(e){} }
