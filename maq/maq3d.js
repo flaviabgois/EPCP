@@ -1100,10 +1100,10 @@ window.__m3SnapIl=async function(AR, W, H){ if(!M3.ok||!M3.R||!M3.cam||!M3.T||M3
   catch(e){ console.error('maquete (imagem)', e); url=null; }
   if(P) await m3SnapDone(P.sv); else M3.snapBusy=false; return url; };
 /* vídeo curto (MP4 H.264, 1280x720, 30 qps): a câmera dá uma volta por fora e por cima da U-12 iluminada (dona 17/12: sem entrar no pipe-rack/cable rack; % por área fica no slide). Retorna {mp4, capa} ou null (sem suporte no navegador) */
-window.__m3VidIl=async function(AR, seg){ if(!M3.ok||!M3.R||!M3.cam||!M3.T||M3.snapBusy) return null; if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined') return null;
+window.__m3VidIl=async function(AR, seg){ window.__m3Motivo=''; if(!M3.ok||!M3.R||!M3.cam||!M3.T){ window.__m3Motivo='maquete ainda não carregada'; return null; } if(M3.snapBusy){ window.__m3Motivo='maquete ocupada com outra gravação'; return null; } if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined'){ window.__m3Motivo='este navegador não grava vídeo (sem VideoEncoder)'; return null; }
   var W=1280, H=720, FPS=30, N=Math.round((seg||18)*FPS), cod=null;
-  for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:5e6,framerate:FPS})).supported){ cod=c; break; } }catch(e){} } if(!cod) return null;
-  var MX; try{ MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href); }catch(e){ console.error('mp4mux', e); return null; }
+  for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:5e6,framerate:FPS})).supported){ cod=c; break; } }catch(e){} } if(!cod){ window.__m3Motivo='este navegador não grava vídeo H.264'; return null; }
+  var MX; try{ MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href); }catch(e){ console.error('mp4mux', e); window.__m3Motivo='não abriu o gravador de MP4 ('+(e&&e.message||e)+')'; return null; }
   var out=null, P=null;
   try{ P=await m3SnapPrep(); if(!P.A) throw new Error('iluminação indisponível');
     var mux=new MX.Muxer({target:new MX.ArrayBufferTarget(), video:{codec:'avc', width:W, height:H, frameRate:FPS}, fastStart:'in-memory'}), err=null;
@@ -1117,7 +1117,7 @@ window.__m3VidIl=async function(AR, seg){ if(!M3.ok||!M3.R||!M3.cam||!M3.T||M3.s
     await enc.flush(); enc.close(); if(err) throw err; mux.finalize();
     var buf=new Uint8Array(mux.target.buffer), bs='', CH=0x8000; for(var k=0;k<buf.length;k+=CH) bs+=String.fromCharCode.apply(null, buf.subarray(k,k+CH));
     out={mp4:'data:video/mp4;base64,'+btoa(bs), capa:capa, bytes:buf.length}; }
-  catch(e){ console.error('maquete (vídeo)', e); out=null; }
+  catch(e){ console.error('maquete (vídeo)', e); window.__m3Motivo='erro na gravação ('+(e&&e.message||e)+')'; out=null; }
   if(P) await m3SnapDone(P.sv); else M3.snapBusy=false; return out; };
 
 return {attach:m3Attach, stop:m3StopTour, st:function(){ return {ok:M3.ok, err:M3.err, run:!!M3.run}; }};
