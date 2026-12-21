@@ -1246,7 +1246,14 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
   /* malhas de destaque: todos os motores cinza + o grupo colorido */
   var geo=EQ?new T.BoxGeometry(1,1,1):m3MotorGeo(), q=new T.Matrix4(), col=new T.Color(), qv=new T.Vector3(), qs=new T.Vector3(), qq=new T.Quaternion();
   var boxMat=function(q,t,p){ var s=p.s, k=function(x){ return Math.max(0.7, Math.min(4.5, x||1)); }; var hy=k(s[1])+0.15; qv.set(p.c[0],p.c[1]-(s[1]||1)/2+hy/2,p.c[2]); qs.set(k(s[0])+0.15,hy,k(s[2])+0.15); q.compose(qv,qq,qs); };
-  var mk=function(list, colorOf, dt){ var n=Math.max(1,list.length), m=new T.InstancedMesh(geo.clone(), new T.MeshLambertMaterial({color:0xffffff, emissive:0x222222, depthTest:!!dt}), n);
+  /* 21/12 (dona: "painel flutuando"): equipamentos com profundidade (o que está atrás/embaixo de estrutura fica escondido), uma sombra fraca por cima para não sumir e uma base escura no chão do equipamento */
+  var mkEq=function(list, colorOf){ var grp=new T.Group(), n=Math.max(1,list.length), qb=new T.Matrix4(), pv=new T.Vector3(), ps=new T.Vector3(), id=new T.Quaternion();
+    var sol=new T.InstancedMesh(geo.clone(), new T.MeshLambertMaterial({color:0xffffff, emissive:0x222222}), n), fan=new T.InstancedMesh(geo.clone(), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.28, depthTest:false, depthWrite:false}), n), bas=new T.InstancedMesh(geo.clone(), new T.MeshBasicMaterial({color:0x0b1626}), n);
+    list.forEach(function(t,i){ boxMat(q, t, POS[t]); sol.setMatrixAt(i,q); fan.setMatrixAt(i,q); col.set(colorOf(t)); sol.setColorAt(i,col); fan.setColorAt(i,col);
+      var p=POS[t], s=p.s, y0=p.c[1]-(s[1]||1)/2; pv.set(p.c[0], y0+0.03, p.c[2]); ps.set(Math.max(0.7,Math.min(4.5,s[0]||1))+0.9, 0.06, Math.max(0.7,Math.min(4.5,s[2]||1))+0.9); qb.compose(pv,id,ps); bas.setMatrixAt(i,qb); });
+    [sol,fan,bas].forEach(function(m){ if(!list.length) m.count=0; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; m.frustumCulled=false; grp.add(m); });
+    sol.renderOrder=23; bas.renderOrder=22; fan.renderOrder=24; grp.visible=false; M3.S.add(grp); return grp; };
+  var mk=function(list, colorOf, dt){ if(EQ) return mkEq(list, colorOf); var n=Math.max(1,list.length), m=new T.InstancedMesh(geo.clone(), new T.MeshLambertMaterial({color:0xffffff, emissive:0x222222, depthTest:!!dt}), n);
     list.forEach(function(t,i){ (EQ?boxMat:m3MotorMat)(q, t, POS[t]); m.setMatrixAt(i,q); col.set(colorOf(t)); m.setColorAt(i,col); }); if(!list.length){ m.count=0; }
     m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; m.renderOrder=23; m.frustumCulled=false; m.visible=false; M3.S.add(m); return m; };
   var allT=rows.filter(function(r){ return POS[r.t]; }).map(function(r){ return r.t; });
@@ -1355,9 +1362,8 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
     if(sg.k==='fim'){ var a2=Math.min(1,u*3); titulo(D.titulo, D.fim, a2); resumo(a2); }
     if(O.stop && O.stop()) break;
     await FRAME(cv, i, N); }
-  } finally { setShow(null); [GRAY].concat(G.map(function(x){ return x.m; })).forEach(function(m){ try{ M3.S.remove(m); m.geometry.dispose(); m.material.dispose(); }catch(e){} }); try{ cam.clearViewOffset(); cam.updateProjectionMatrix(); }catch(e){} M3.snapBusy=false; }
+  } finally { setShow(null); [GRAY].concat(G.map(function(x){ return x.m; })).forEach(function(m){ try{ M3.S.remove(m); m.traverse(function(o){ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); }catch(e){} }); try{ cam.clearViewOffset(); cam.updateProjectionMatrix(); }catch(e){} M3.snapBusy=false; }
   return {N:N, dur:DUR}; };
-
 /* 21/12 (dona): Relatórios de avanço — Equipamentos → Motores → Iluminação, sempre com os dados atuais da plataforma (window.__relAvDados). sink(canvas, iGlobal, parte, i, n) recebe cada quadro: na tela (ao vivo) ou no gravador (HTML) */
 var M3_RELAV_GERAL={tg:[150,18,-155], th:1.0, r:285, ph:0.85};
 window.__m3RelAv=async function(P, sink, O){ O=O||{}; var base=0, FPS=20, ini=O.part||0, marcas=[];
