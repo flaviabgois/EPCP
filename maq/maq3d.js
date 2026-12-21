@@ -392,7 +392,7 @@ function m3Start(){ if(M3.run) return; M3.run=true; setTimeout(function(){ try{ 
 /* 21/11 (dona): busca de tag de equipamento e de circuito — equipamento: sinaliza e vai até ele; circuito: marca o trajeto pelas bandejas, eletrocalhas e envelopes do modelo. Itens da base que não estão no modelo foram mapeados pelas plantas baixas e entram como marcadores */
 var M3_HOW={modelo:'no modelo 3D (Navisworks)', planta:'mapeado pela planta baixa', regra:'posicionado junto do equipamento acionado', sala:'pela sala da SE-1200', area:'posição aproximada pela área'};
 var M3_OFF=(function(){ var o=[]; for(var dx=-2;dx<=2;dx++) for(var dy=-2;dy<=2;dy++) for(var dz=-2;dz<=2;dz++){ if(!dx&&!dy&&!dz) continue; var c=Math.sqrt(dx*dx+dy*dy+dz*dz); o.push([dx,dy,dz,c<1.5?c:c*1.3]); } return o; })();
-async function m3LoadTags(){ try{ var r=await fetch('maq/uda3d_tags.json?v=11'); if(!r.ok) return; var J=await r.json(), bs=atob(J.vox), u=new Uint8Array(bs.length); for(var i=0;i<bs.length;i++) u[i]=bs.charCodeAt(i);
+async function m3LoadTags(){ try{ var r=await fetch('maq/uda3d_tags.json?v=12'); if(!r.ok) return; var J=await r.json(), bs=atob(J.vox), u=new Uint8Array(bs.length); for(var i=0;i<bs.length;i++) u[i]=bs.charCodeAt(i);
   J.v16=new Uint16Array(u.buffer); J.n=J.v16.length/3; var map=new Map(); for(i=0;i<J.n;i++) map.set(J.v16[i*3]+J.v16[i*3+1]*512+J.v16[i*3+2]*262144,i); J.map=map;
   J.adj={}; (J.br||[]).forEach(function(p){ (J.adj[p[0]]=J.adj[p[0]]||[]).push(p[1]); (J.adj[p[1]]=J.adj[p[1]]||[]).push(p[0]); }); M3.TG=J; m3BaseLayer(); if(M3.run&&!M3.introDone) setTimeout(m3Intro,700); }catch(e){ console.error('tags 3D',e); } }
 function m3Norm(s){ return String(s||'').toUpperCase().replace(/\s+/g,'').trim(); }
@@ -546,7 +546,7 @@ var M3_CLS_NOME={'PPU-INSTAL-PAINEL':'Painéis','PPU-INSTAL-MOTOR':'Motores','PP
 function m3ClsPend(e){ var p=String((e&&e.pendencia)||'').split(/\s*[;|]\s*|\s+·\s+/).map(function(x){ return x.trim(); }).filter(function(x){ return x && x!=='0' && !/^on\s*demand$/i.test(x); }); return p.length>0; }
 function m3ClsSit(r){ var st=String(r.d.status||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase(); if(st==='INSTALADO') return m3ClsPend(r.e)?'pend':'ok'; if(st==='EM ANDAMENTO') return 'and'; if(st==='EM PROGRAMACAO') return 'prog'; return 'no'; }
 
-/* 15/12 (dona: "os motores tá uma caixa... queria o desenho dos motores"): motor elétrico de indução em 3D (carcaça aletada, tampa do ventilador,
+/* 21/12 (dona): M-C-12001A/B (motores grandes dos compressores) locados sobre o skid do C-12001A/B e desenhados maiores. 15/12 (dona: "os motores tá uma caixa... queria o desenho dos motores"): motor elétrico de indução em 3D (carcaça aletada, tampa do ventilador,
    ponta de eixo, caixa de ligação, pés), no lugar da caixa; horizontal no sentido mais comprido do equipamento, vertical nos ventiladores (VT) */
 function m3MotorGeo(){ if(M3.motGeo) return M3.motGeo; var T=M3.T, parts=[], add=function(g,mx){ g.applyMatrix4(mx); parts.push(g.index?g.toNonIndexed():g); }, M=function(){ return new T.Matrix4(); }, rz=M().makeRotationZ(Math.PI/2);
   add(new T.CylinderGeometry(0.30,0.30,0.70,24,1), M().multiplyMatrices(M().makeTranslation(0,0,0), rz));                 /* carcaça */
@@ -562,7 +562,7 @@ function m3MotorGeo(){ if(M3.motGeo) return M3.motGeo; var T=M3.T, parts=[], add
   parts.forEach(function(g){ g.computeVertexNormals(); P.set(g.attributes.position.array, o*3); N.set(g.attributes.normal.array, o*3); o+=g.attributes.position.count; });
   var G=new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P,3)); G.setAttribute('normal', new T.BufferAttribute(N,3)); M3.motGeo=G; return G; }
 function m3MotorMat(q, tag, p){ var T=M3.T, s=p.s, hx=Math.max(s[0],s[2]), vert=/-VT-|^M-VT/.test(tag||'') || (s[1]>hx*1.4);
-  var Lm=Math.min(2.6,Math.max(0.9,(vert?s[1]:hx)*0.8)), D=Math.min(1.5,Math.max(0.55,Lm*0.62)), sc=new T.Vector3(Lm,D,D), rot=new T.Quaternion();
+  var big=/^M-C-/.test(tag||''), Lm=Math.min(big?3.6:2.6,Math.max(0.9,(vert?s[1]:hx)*0.8)), D=Math.min(big?1.9:1.5,Math.max(0.55,Lm*0.62)), sc=new T.Vector3(Lm,D,D), rot=new T.Quaternion();
   if(vert) rot.setFromAxisAngle(new T.Vector3(0,0,1), -Math.PI/2);          /* eixo para baixo (ventilador) */
   else if(s[2]>s[0]) rot.setFromAxisAngle(new T.Vector3(0,1,0), Math.PI/2);
   var y=vert ? p.c[1] : (p.c[1]-s[1]/2+0.37*D);
