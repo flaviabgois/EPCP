@@ -599,17 +599,22 @@ function m3RelAv(on){ var host=M3.el&&(M3.el.querySelector('.m3')||M3.el), ov=M3
   var P=null; try{ P=window.__relAvDados?window.__relAvDados():null; }catch(e){ console.error(e); }
   if(!P || !P.length){ q.textContent='Os dados da plataforma ainda não carregaram — feche e abra de novo em alguns segundos.'; return; }
   var stop=function(){ return !!ov._stop; }, nP=P.length, ult=0;
-  (async function(){ while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,100); }); if(stop()) return;
+  var toca=function(V, velho){ box.innerHTML=''; var v=document.createElement('video'); v.src=V.url; v.controls=true; v.autoplay=true; v.playsInline=true; v.style.cssText='max-width:100%;max-height:100%;border-radius:10px;background:#000'; box.appendChild(v);
+      var d=new Date(V.em); q.textContent='dados de '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+(velho?' · atualizando com os dados de agora…':' · use a barra do vídeo para voltar ou adiantar');
+      cb.innerHTML=''; var add=function(txt, fn, tit){ var b=document.createElement('button'); b.type='button'; b.textContent=txt; if(tit) b.title=tit; b.style.cssText=BT; b.onclick=fn; cb.appendChild(b); return b; };
+      add('⏪ 10 s', function(){ v.currentTime=Math.max(0, v.currentTime-10); }, 'Voltar 10 segundos');
+      var parts=(V.marcas||[]).map(function(m){ return add(m.t, function(){ v.currentTime=m.s||0; v.play(); }); });
+      add('10 s ⏩', function(){ v.currentTime=Math.min(v.duration||1e9, v.currentTime+10); }, 'Adiantar 10 segundos');
+      v.addEventListener('timeupdate', function(){ var t=v.currentTime, k=0; (V.marcas||[]).forEach(function(m,i){ if(t>=(m.s||0)-0.01) k=i; }); parts.forEach(function(b,i){ b.style.outline=i===k?'2px solid #7DD3FC':''; }); }); return v; };
+  (async function(){ var sig=window.__m3RelAvSig(P), U=null; try{ U=await window.__m3RelAvUltimo(); }catch(e){}
+    if(U && U.sig===sig){ toca(U, false); return; }
+    if(U){ toca(U, true); var N=null; while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,200); }); if(stop()) return;
+      try{ N=await window.__m3RelAvVideo(P, null, stop); }catch(e){ console.error(e); q.textContent=q.textContent.replace(' · atualizando com os dados de agora…',''); return; }
+      if(!N || stop()) return; var ja=box.querySelector('video'); if(ja && !ja.paused && ja.currentTime>2){ var bt=document.createElement('button'); bt.type='button'; bt.textContent='↻ Ver com os dados de agora'; bt.style.cssText=BT+';background:#1E5F3A;border-color:#2E7D32'; bt.onclick=function(){ toca(N, false); }; cb.insertBefore(bt, cb.firstChild); q.textContent='versão com os dados de agora pronta'; } else toca(N, false); return; }
+    while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,100); }); if(stop()) return;
     var V=null; try{ V=await window.__m3RelAvVideo(P, function(cv, k, i, n){ var now=performance.now(); if(now-ult<120) return; ult=now; dg.drawImage(cv,0,0); var fr=n?(i/n):0; pt.textContent=P[k].t+' · '+Math.round(fr*100)+'%'; pbar.style.width=Math.round(((k-0)+fr)/nP*100)+'%'; }, stop); }
     catch(e){ console.error(e); q.textContent='Não foi possível preparar o vídeo: '+(e&&e.message||e); ov.querySelector('.m3-ravpg').remove(); return; }
-    if(!V || stop()) return;
-    box.innerHTML=''; var v=document.createElement('video'); v.src=V.url; v.controls=true; v.autoplay=true; v.playsInline=true; v.style.cssText='max-width:100%;max-height:100%;border-radius:10px;background:#000'; box.appendChild(v);
-    var d=new Date(V.em); q.textContent='dados de '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · use a barra do vídeo para voltar ou adiantar';
-    var add=function(txt, fn, tit){ var b=document.createElement('button'); b.type='button'; b.textContent=txt; if(tit) b.title=tit; b.style.cssText=BT; b.onclick=fn; cb.appendChild(b); return b; };
-    add('⏪ 10 s', function(){ v.currentTime=Math.max(0, v.currentTime-10); }, 'Voltar 10 segundos');
-    var parts=(V.marcas||[]).map(function(m){ return add(m.t, function(){ v.currentTime=m.s||0; v.play(); }); });
-    add('10 s ⏩', function(){ v.currentTime=Math.min(v.duration||1e9, v.currentTime+10); }, 'Adiantar 10 segundos');
-    v.addEventListener('timeupdate', function(){ var t=v.currentTime, k=0; (V.marcas||[]).forEach(function(m,i){ if(t>=(m.s||0)-0.01) k=i; }); parts.forEach(function(b,i){ b.style.outline=i===k?'2px solid #7DD3FC':''; }); });
+    if(!V || stop()) return; toca(V, false);
   })(); }
 function m3EscSet(e){ try{ m3RelAv((e||'maq')==='rel'); }catch(_r){} try{ if(M3.cabSo){ (M3.cabR||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.cabR=[]; m3CabSo(''); } else if(M3.eqSo) m3EqSo(false); }catch(_e){} if(M3.entrega && (e||'maq')!=='maq') m3Entrega(false); M3.esc=e||'maq'; var w=M3.el; if(!w) return; var sel=w.querySelector('[data-m3esc]'); if(sel) sel.value=M3.esc;
   w.setAttribute('data-esc', M3.esc); document.documentElement.classList.toggle('m3-esc-ccm', M3.esc==='ccm');
@@ -1390,8 +1395,18 @@ window.__m3RelAvGrava=async function(P, prog, stop){ if(typeof VideoEncoder==='u
   if(stop && stop()){ try{ enc.close(); }catch(e){} return null; }
   await enc.flush(); enc.close(); if(err) throw err; mux.finalize();
   return {blob:new Blob([mux.target.buffer],{type:'video/mp4'}), marcas:R.marcas}; };
-window.__m3RelAvVideo=async function(P, prog, stop){ var sig=m3RelAvSig(P); if(M3_RELAV_CACHE && M3_RELAV_CACHE.sig===sig) return M3_RELAV_CACHE;
-  var r=await window.__m3RelAvGrava(P, prog, stop); if(!r) return null; if(M3_RELAV_CACHE && M3_RELAV_CACHE.url) try{ URL.revokeObjectURL(M3_RELAV_CACHE.url); }catch(e){}
-  r.sig=sig; r.url=URL.createObjectURL(r.blob); r.em=new Date().toISOString(); M3_RELAV_CACHE=r; return r; };
+/* 22/12 (dona: "demora muito"): o último vídeo fica guardado neste computador (IndexedDB) e abre na hora; se os dados mudaram, toca o último e grava o novo por trás */
+var M3_RELAV_BUSY=null;
+function m3RavIdb(modo, val){ return new Promise(function(ok){ try{ var rq=indexedDB.open('epcp-relav',1); rq.onupgradeneeded=function(){ rq.result.createObjectStore('v'); }; rq.onerror=function(){ ok(null); };
+  rq.onsuccess=function(){ try{ var db=rq.result, tx=db.transaction('v', modo==='put'?'readwrite':'readonly'), st=tx.objectStore('v'), r2=modo==='put'?st.put(val,'ultimo'):st.get('ultimo'); r2.onsuccess=function(){ ok(modo==='put'?true:(r2.result||null)); db.close(); }; r2.onerror=function(){ ok(null); db.close(); }; }catch(e){ ok(null); } }; }catch(e){ ok(null); } }); }
+window.__m3RelAvUltimo=async function(){ if(M3_RELAV_CACHE) return M3_RELAV_CACHE; var c=await m3RavIdb('get'); if(c && c.blob){ c.url=URL.createObjectURL(c.blob); M3_RELAV_CACHE=c; } return M3_RELAV_CACHE; };
+window.__m3RelAvSig=function(P){ return m3RelAvSig(P); };
+window.__m3RelAvVideo=async function(P, prog, stop){ var sig=m3RelAvSig(P), u=await window.__m3RelAvUltimo(); if(u && u.sig===sig) return u;
+  if(M3_RELAV_BUSY && M3_RELAV_BUSY.sig===sig) return M3_RELAV_BUSY.p;
+  var p=(async function(){ var r=await window.__m3RelAvGrava(P, prog, stop); if(!r) return null; if(M3_RELAV_CACHE && M3_RELAV_CACHE.url) try{ URL.revokeObjectURL(M3_RELAV_CACHE.url); }catch(e){}
+    r.sig=sig; r.em=new Date().toISOString(); m3RavIdb('put', {sig:r.sig, blob:r.blob, marcas:r.marcas, em:r.em}); r.url=URL.createObjectURL(r.blob); M3_RELAV_CACHE=r; return r; })();
+  M3_RELAV_BUSY={sig:sig, p:p}; try{ return await p; } finally{ if(M3_RELAV_BUSY && M3_RELAV_BUSY.p===p) M3_RELAV_BUSY=null; } };
+/* gravação por trás (chamada pela plataforma quando a maquete já está carregada e fora da tela) */
+window.__m3RelAvFundo=async function(P){ if(!M3.ok || M3.snapBusy || M3_RELAV_BUSY) return false; var u=await window.__m3RelAvUltimo(); if(u && u.sig===m3RelAvSig(P)) return false; try{ await window.__m3RelAvVideo(P, null, function(){ return !!(M3.el && M3.el.isConnected && M3.el.offsetParent && !M3.el.querySelector('.m3-relav')); }); return true; }catch(e){ console.error('relatórios de avanço (fundo)', e); return false; } };
 return {attach:m3Attach, stop:m3StopTour, st:function(){ return {ok:M3.ok, err:M3.err, run:!!M3.run}; }};
 };
