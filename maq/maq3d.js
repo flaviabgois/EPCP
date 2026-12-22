@@ -593,7 +593,7 @@ function m3RelAv(on){ var host=M3.el&&(M3.el.querySelector('.m3')||M3.el), ov=M3
   ov=document.createElement('div'); ov.className='m3-relav'; ov.style.cssText='position:absolute;inset:0;z-index:30;background:#06121f;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;box-sizing:border-box;color:#E6EEF7;font-family:Arial,sans-serif';
   var BT='background:#13304F;color:#E6EEF7;border:1px solid #2C5282;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12.5px';
   ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">🎬 Relatórios de avanço</b><span class="m3-ravq" style="font-size:12px;color:#9FB3C8"></span><span style="flex:1"></span><span class="m3-ravc" style="display:flex;gap:6px;flex-wrap:wrap"></span><button type="button" class="m3-ravx" style="background:#1E3A5F;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">✕ Voltar à maquete</button></div>'+
-    '<div class="m3-ravv" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative"><canvas width="1280" height="720" style="max-width:100%;max-height:100%;border-radius:10px;background:#0A1628;aspect-ratio:16/9"></canvas></div>';
+    '<div class="m3-ravv" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative"><canvas width="1920" height="1080" style="max-width:100%;max-height:100%;border-radius:10px;background:#0A1628;aspect-ratio:16/9"></canvas></div>';
   host.appendChild(ov); var box=ov.querySelector('.m3-ravv'), dc=ov.querySelector('canvas'), dg=dc.getContext('2d'), cb=ov.querySelector('.m3-ravc'), q=ov.querySelector('.m3-ravq');
   ov.querySelector('.m3-ravx').onclick=function(){ m3EscSet('maq'); };
   var P=null; try{ P=window.__relAvDados?window.__relAvDados():null; }catch(e){ console.error(e); }
@@ -1213,7 +1213,7 @@ window.__m3VidIl=async function(AR, O){ window.__m3Motivo=''; if(typeof O==='num
     var mux=null, err=null, enc=null; if(!SINK){ mux=new MX.Muxer({target:new MX.ArrayBufferTarget(), video:{codec:'avc', width:W, height:H, frameRate:FPS}, fastStart:'in-memory'});
     enc=new VideoEncoder({output:function(ch,meta){ mux.addVideoChunk(ch,meta); }, error:function(e){ err=e; }});
     enc.configure({codec:cod, width:W, height:H, bitrate:BR, framerate:FPS, avc:{format:'avc'}}); }
-    var DIA=false, cv=document.createElement('canvas'); cv.width=W; cv.height=H; var g=cv.getContext('2d'), capa='', prev=GERAL, si=0, pp=new T.Vector3(), tt=new T.Vector3(), v=new T.Vector3();
+    var OS=(SINK&&O.os)||1, DIA=false, cv=document.createElement('canvas'); cv.width=Math.round(W*OS); cv.height=Math.round(H*OS); var g=cv.getContext('2d'); g.setTransform(OS,0,0,OS,0,0); g.imageSmoothingQuality='high'; var  capa='', prev=GERAL, si=0, pp=new T.Vector3(), tt=new T.Vector3(), v=new T.Vector3();
     var ease=function(u){ return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2; };
     for(var i=0;i<N;i++){ if(err) throw err; var t=i/FPS; while(si<S.length-1 && t>=S[si].t0+S[si].d) si++; var sg=S[si], u=Math.min(1,(t-sg.t0)/sg.d), from=si>0?S[si-1].pose:GERAL;
       if(sg.k==='voa'){ var e=ease(u); pp.lerpVectors(from.p, sg.pose.p, e); tt.lerpVectors(from.t, sg.pose.t, e); var lift=Math.sin(Math.PI*e)*25; pp.y+=lift; }
@@ -1221,7 +1221,7 @@ window.__m3VidIl=async function(AR, O){ window.__m3Motivo=''; if(typeof O==='num
       else if(sg.k==='area'){ var z=sg.z, th=z.th+0.12*u; pp.set(z.a.c.x+z.r*Math.sin(0.85)*Math.sin(th), z.a.c.y+z.r*Math.cos(0.85), z.a.c.z+z.r*Math.sin(0.85)*Math.cos(th)); tt.copy(z.a.c); }
       else { var th2=1.3+(sg.k==='fim'?0.04*u:0); pp.set(UC.x+205*Math.sin(M3_SNAP.ph)*Math.sin(th2), UC.y+205*Math.cos(M3_SNAP.ph), UC.z+205*Math.sin(M3_SNAP.ph)*Math.cos(th2)); tt.copy(UC); }
       if(sg.fin && !DIA){ DIA=true; try{ M3.ilAll=false; await m3IlSet(false); M3.ilDia=true; await m3IlSet(true); (M3.ilObj||[]).forEach(function(o){ var m=o.material; if(o.isPoints&&m&&m.sizeAttenuation===false) m.size=9; }); }catch(e){ console.error(e); } }   /* dona 17/12: termina com as luzes apagadas — verde instalada, vermelho não instalada */
-      m3VidPose(pp,tt,W,H); g.drawImage(M3.R.domElement,0,0,W,H);
+      m3VidPose(pp,tt,Math.round(W*OS),Math.round(H*OS)); g.drawImage(M3.R.domElement,0,0,W,H);
       var cur=(sg.k==='area'||sg.k==='dentro')?sg.z.idx:(sg.z?sg.z.idx-1:(si===0?-1:AREAS.length-1));
       if(sg.k==='area'||sg.k==='dentro'){ var zz=sg.z, al=Math.min(1,(t-sg.t0)/0.3);   /* cartão só com a câmera na área */
         if(!zz.dentro) m3VidArea(g,W,H,zz,al,t);
@@ -1261,7 +1261,7 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
     var sol=new T.InstancedMesh(geo.clone(), new T.MeshLambertMaterial({color:0xffffff, emissive:0x222222}), n), fan=new T.InstancedMesh(geo.clone(), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.28, depthTest:false, depthWrite:false}), n), bas=new T.InstancedMesh(geo.clone(), new T.MeshBasicMaterial({color:0x0b1626}), n);
     list.forEach(function(t,i){ boxMat(q, t, POS[t]); sol.setMatrixAt(i,q); fan.setMatrixAt(i,q); col.set(colorOf(t)); sol.setColorAt(i,col); fan.setColorAt(i,col);
       var p=POS[t], s=p.s, y0=p.c[1]-(s[1]||1)/2; pv.set(p.c[0], y0+0.03, p.c[2]); ps.set(Math.max(0.7,Math.min(4.5,s[0]||1))+0.9, 0.06, Math.max(0.7,Math.min(4.5,s[2]||1))+0.9); qb.compose(pv,id,ps); bas.setMatrixAt(i,qb); });
-    [sol,fan,bas].forEach(function(m){ if(!list.length) m.count=0; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; m.frustumCulled=false; grp.add(m); });
+    /* 22/12 (dona: ainda flutuando): sem a sombra por cima — ela aparecia na frente das estruturas e dava a impressão de painel no alto */ fan.material.dispose(); [sol,bas].forEach(function(m){ if(!list.length) m.count=0; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; m.frustumCulled=false; grp.add(m); });
     sol.renderOrder=23; bas.renderOrder=22; fan.renderOrder=24; grp.visible=false; M3.S.add(grp); return grp; };
   var mk=function(list, colorOf, dt){ if(EQ) return mkEq(list, colorOf); var n=Math.max(1,list.length), m=new T.InstancedMesh(geo.clone(), new T.MeshLambertMaterial({color:0xffffff, emissive:0x222222, depthTest:!!dt}), n);
     list.forEach(function(t,i){ (EQ?boxMat:m3MotorMat)(q, t, POS[t]); m.setMatrixAt(i,q); col.set(colorOf(t)); m.setColorAt(i,col); }); if(!list.length){ m.count=0; }
@@ -1294,8 +1294,8 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
     var tot=0; g.cl.forEach(function(c,ci){ var d=3.6+0.22*c.ts.length+(ci===0?0.10*g.L.length:0); S.push({k:'voa', d:ci?1.4:1.8, pose:c.pose, g:g, cl:c}); S.push({k:'grupo', d:d, pose:c.pose, g:g, cl:c, t00:tot}); tot+=d+(ci?1.3:0); }); if(D.eq && g.semPos){ var sp={ts:[], sp:1}; S.push({k:'voa', d:1.6, pose:GERAL, g:g, cl:sp}); S.push({k:'grupo', d:3.6+0.3*g.semPos, pose:GERAL, g:g, cl:sp}); } });
   S.push({k:'voa', d:1.6, pose:GERAL}); S.push({k:'fim', d:5, pose:GERAL});
   var t0=0; S.forEach(function(sg){ sg.t0=t0; t0+=sg.d; }); var DUR=t0, N=Math.round(DUR*FPS);
-  var R=M3.R, cam=M3.cam, SS=O.ss||1.5; R.setSize(Math.round(W*SS),Math.round(H*SS),false); cam.aspect=W/H;  /* 22/12 (dona: imagem embaçada): desenha 1,5× maior e reduz — bordas mais nítidas */
-  var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var g2=cv.getContext('2d');
+  var R=M3.R, cam=M3.cam, OS=O.os||1, SS=Math.max(O.ss||1.5, OS); R.setSize(Math.round(W*SS),Math.round(H*SS),false); cam.aspect=W/H;  /* 22/12 (dona: imagem embaçada): desenha 1,5× maior e reduz — bordas mais nítidas */
+  var cv=document.createElement('canvas'); cv.width=Math.round(W*OS); cv.height=Math.round(H*OS); var g2=cv.getContext('2d'); g2.setTransform(OS,0,0,OS,0,0); g2.imageSmoothingQuality='high';  /* 22/12 (dona: ainda embaçado): o relatório grava em 1920×1080 */
   var ease=function(u){ return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2; };
   var rr=function(x,y,w,h,r){ g2.beginPath(); g2.moveTo(x+r,y); g2.arcTo(x+w,y,x+w,y+h,r); g2.arcTo(x+w,y+h,x,y+h,r); g2.arcTo(x,y+h,x,y,r); g2.arcTo(x,y,x+w,y,r); g2.closePath(); };
   var fit=function(txt, maxW){ if(g2.measureText(txt).width<=maxW) return txt; while(txt.length>3 && g2.measureText(txt+'…').width>maxW) txt=txt.slice(0,-1); return txt+'…'; };
@@ -1380,19 +1380,19 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
 var M3_RELAV_GERAL={tg:[150,18,-155], th:1.0, r:285, ph:0.85};
 window.__m3RelAv=async function(P, sink, O){ O=O||{}; var base=0, FPS=20, ini=O.part||0, marcas=[];
   try{ for(var k=ini;k<P.length;k++){ var p=P[k]; marcas.push({t:p.t, k:p.k, s:base/FPS}); if(O.onPart) O.onPart(k, p);
-      if(p.k==='lum'){ var b0=base, r=await window.__m3VidIl(p.AR, Object.assign({}, p.O||{}, {fps:FPS, stop:O.stop, sink:function(cv,i,n){ return sink(cv, b0+i, k, i, n); }})); if(!r) throw new Error(window.__m3Motivo||'vídeo de iluminação não gerado'); base+=r.N; }
-      else { var b1=base, r2=await window.__m3MotVid(p.D, function(cv,i,n){ return sink(cv, b1+i, k, i, n); }, {fps:FPS, geral:M3_RELAV_GERAL, stop:O.stop}); base+=r2.N; }
+      if(p.k==='lum'){ var b0=base, r=await window.__m3VidIl(p.AR, Object.assign({}, p.O||{}, {fps:FPS, os:1.5, stop:O.stop, sink:function(cv,i,n){ return sink(cv, b0+i, k, i, n); }})); if(!r) throw new Error(window.__m3Motivo||'vídeo de iluminação não gerado'); base+=r.N; }
+      else { var b1=base, r2=await window.__m3MotVid(p.D, function(cv,i,n){ return sink(cv, b1+i, k, i, n); }, {fps:FPS, os:1.5, geral:M3_RELAV_GERAL, stop:O.stop}); base+=r2.N; }
       if(O.stop && O.stop()) break; } }
   finally{ M3.snapBusy=false; try{ if(M3.cls) m3ClsSet(''); }catch(e){} try{ m3Resize(); }catch(e){} }
   return {N:base, marcas:marcas, fps:FPS}; };
 /* 21/12 (dona: "voltar e adiantar"): o vídeo é gravado na hora (dados atuais) e tocado num player de verdade; fica guardado na memória enquanto os dados não mudarem */
 var M3_RELAV_CACHE=null;
-function m3RelAvSig(P){ var s=JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
+function m3RelAvSig(P){ var s='1080|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
 window.__m3RelAvGrava=async function(P, prog, stop){ if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined') throw new Error('este navegador não grava vídeo — use o Chrome ou o Edge');
-  var cod=null, BR=5000000;  /* 22/12 (dona: embaçado): 1,5 → 5 Mbps */ for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1280,height:720,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
+  var cod=null, BR=9000000;  /* 22/12 (dona: embaçado): 1,5 → 5 Mbps */ for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1920,height:1080,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
   var MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href), err=null;
-  var mux=new MX.Muxer({target:new MX.ArrayBufferTarget(), video:{codec:'avc', width:1280, height:720, frameRate:20}, fastStart:'in-memory'});
-  var enc=new VideoEncoder({output:function(ch,meta){ mux.addVideoChunk(ch,meta); }, error:function(e){ err=e; }}); enc.configure({codec:cod, width:1280, height:720, bitrate:BR, framerate:20, avc:{format:'avc'}});
+  var mux=new MX.Muxer({target:new MX.ArrayBufferTarget(), video:{codec:'avc', width:1920, height:1080, frameRate:20}, fastStart:'in-memory'});
+  var enc=new VideoEncoder({output:function(ch,meta){ mux.addVideoChunk(ch,meta); }, error:function(e){ err=e; }}); enc.configure({codec:cod, width:1920, height:1080, bitrate:BR, framerate:20, avc:{format:'avc'}});
   var R=await window.__m3RelAv(P, async function(cv, gi, k, i, n){ if(err) throw err; var f=new VideoFrame(cv,{timestamp:gi*50000, duration:50000}); enc.encode(f,{keyFrame:gi%40===0}); f.close(); if(prog){ var pw=prog(cv, k, i, n, gi); if(pw && pw.then) await pw; }
       if(enc.encodeQueueSize>6) await new Promise(function(r){ setTimeout(r,15); }); else if(gi%10===9) await new Promise(function(r){ setTimeout(r,0); }); }, {stop:stop});
   if(stop && stop()){ try{ enc.close(); }catch(e){} return null; }
