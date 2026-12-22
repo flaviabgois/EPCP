@@ -592,15 +592,15 @@ function m3RelAv(on){ var host=M3.el&&(M3.el.querySelector('.m3')||M3.el), ov=M3
   if(getComputedStyle(host).position==='static') host.style.position='relative';
   ov=document.createElement('div'); ov.className='m3-relav'; ov.style.cssText='position:absolute;inset:0;z-index:30;background:#06121f;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;box-sizing:border-box;color:#E6EEF7;font-family:Arial,sans-serif';
   var BT='background:#13304F;color:#E6EEF7;border:1px solid #2C5282;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12.5px';
-  ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">🎬 Relatórios de avanço</b><span class="m3-ravq" style="font-size:12px;color:#9FB3C8">preparando o vídeo com os dados de agora…</span><span style="flex:1"></span><span class="m3-ravc" style="display:flex;gap:6px;flex-wrap:wrap"></span><button type="button" class="m3-ravx" style="background:#1E3A5F;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">✕ Voltar à maquete</button></div>'+
-    '<div class="m3-ravv" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative"><canvas width="1280" height="720" style="max-width:100%;max-height:100%;border-radius:10px;background:#0A1628;aspect-ratio:16/9;opacity:.55"></canvas><div class="m3-ravpg" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,19,35,.9);padding:14px 20px;border-radius:12px;text-align:center;min-width:280px"><b style="font-size:15px">Preparando o vídeo…</b><div class="m3-ravpt" style="font-size:12.5px;color:#9FB3C8;margin:6px 0 8px"></div><div style="height:8px;border-radius:4px;background:#1E3A5F;overflow:hidden"><div class="m3-ravpb" style="height:100%;width:0;background:#7DD3FC"></div></div></div></div>';
-  host.appendChild(ov); var box=ov.querySelector('.m3-ravv'), dc=ov.querySelector('canvas'), dg=dc.getContext('2d'), cb=ov.querySelector('.m3-ravc'), q=ov.querySelector('.m3-ravq'), pt=ov.querySelector('.m3-ravpt'), pbar=ov.querySelector('.m3-ravpb');
+  ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">🎬 Relatórios de avanço</b><span class="m3-ravq" style="font-size:12px;color:#9FB3C8"></span><span style="flex:1"></span><span class="m3-ravc" style="display:flex;gap:6px;flex-wrap:wrap"></span><button type="button" class="m3-ravx" style="background:#1E3A5F;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">✕ Voltar à maquete</button></div>'+
+    '<div class="m3-ravv" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative"><canvas width="1280" height="720" style="max-width:100%;max-height:100%;border-radius:10px;background:#0A1628;aspect-ratio:16/9"></canvas></div>';
+  host.appendChild(ov); var box=ov.querySelector('.m3-ravv'), dc=ov.querySelector('canvas'), dg=dc.getContext('2d'), cb=ov.querySelector('.m3-ravc'), q=ov.querySelector('.m3-ravq');
   ov.querySelector('.m3-ravx').onclick=function(){ m3EscSet('maq'); };
   var P=null; try{ P=window.__relAvDados?window.__relAvDados():null; }catch(e){ console.error(e); }
   if(!P || !P.length){ q.textContent='Os dados da plataforma ainda não carregaram — feche e abra de novo em alguns segundos.'; return; }
   var stop=function(){ return !!ov._stop; }, nP=P.length, ult=0;
   var toca=function(V, velho){ box.innerHTML=''; var v=document.createElement('video'); v.src=V.url; v.controls=true; v.autoplay=true; v.playsInline=true; v.style.cssText='max-width:100%;max-height:100%;border-radius:10px;background:#000'; box.appendChild(v);
-      var d=new Date(V.em); q.textContent='dados de '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+(velho?' · atualizando com os dados de agora…':' · use a barra do vídeo para voltar ou adiantar');
+      var d=new Date(V.em); q.textContent='dados de '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · use a barra do vídeo para voltar ou adiantar';
       cb.innerHTML=''; var add=function(txt, fn, tit){ var b=document.createElement('button'); b.type='button'; b.textContent=txt; if(tit) b.title=tit; b.style.cssText=BT; b.onclick=fn; cb.appendChild(b); return b; };
       add('⏪ 10 s', function(){ v.currentTime=Math.max(0, v.currentTime-10); }, 'Voltar 10 segundos');
       var parts=(V.marcas||[]).map(function(m){ return add(m.t, function(){ v.currentTime=m.s||0; v.play(); }); });
@@ -612,9 +612,12 @@ function m3RelAv(on){ var host=M3.el&&(M3.el.querySelector('.m3')||M3.el), ov=M3
       try{ N=await window.__m3RelAvVideo(P, null, stop); }catch(e){ console.error(e); q.textContent=q.textContent.replace(' · atualizando com os dados de agora…',''); return; }
       if(!N || stop()) return; var ja=box.querySelector('video'); if(ja && !ja.paused && ja.currentTime>2){ var bt=document.createElement('button'); bt.type='button'; bt.textContent='↻ Ver com os dados de agora'; bt.style.cssText=BT+';background:#1E5F3A;border-color:#2E7D32'; bt.onclick=function(){ toca(N, false); }; cb.insertBefore(bt, cb.firstChild); q.textContent='versão com os dados de agora pronta'; } else toca(N, false); return; }
     while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,100); }); if(stop()) return;
-    var V=null; try{ V=await window.__m3RelAvVideo(P, function(cv, k, i, n){ var now=performance.now(); if(now-ult<120) return; ult=now; dg.drawImage(cv,0,0); var fr=n?(i/n):0; pt.textContent=P[k].t+' · '+Math.round(fr*100)+'%'; pbar.style.width=Math.round(((k-0)+fr)/nP*100)+'%'; }, stop); }
-    catch(e){ console.error(e); q.textContent='Não foi possível preparar o vídeo: '+(e&&e.message||e); ov.querySelector('.m3-ravpg').remove(); return; }
-    if(!V || stop()) return; toca(V, false);
+    /* 22/12 (dona: sem "preparando"): sem vídeo guardado, toca na hora, em tempo real, enquanto grava; no fim vira o vídeo com voltar/adiantar */
+    var t0=null, g0=0, parte=-1; P.forEach(function(p,i){ var b=document.createElement('button'); b.type='button'; b.textContent=p.t; b.style.cssText=BT+';opacity:.55;cursor:default'; b.title='Disponível ao terminar a primeira exibição'; cb.appendChild(b); });
+    var V=null; try{ V=await window.__m3RelAvVideo(P, function(cv, k, i, n, gi){ dg.drawImage(cv,0,0); if(k!==parte){ parte=k; Array.prototype.forEach.call(cb.children, function(b,j){ b.style.outline=j===k?'2px solid #7DD3FC':''; }); }
+        if(t0==null){ t0=performance.now(); g0=gi; } var w=t0+(gi-g0)*50-performance.now(); return w>4?new Promise(function(r){ setTimeout(r,w); }):null; }, stop); }
+    catch(e){ console.error(e); q.textContent='Não foi possível montar o vídeo: '+(e&&e.message||e); return; }
+    if(!V || stop()) return; var vv=toca(V, false); try{ vv.autoplay=false; vv.pause(); vv.addEventListener('loadedmetadata', function(){ try{ vv.currentTime=Math.max(0,(vv.duration||0)-0.05); }catch(e){} }, {once:true}); }catch(e){}
   })(); }
 function m3EscSet(e){ try{ m3RelAv((e||'maq')==='rel'); }catch(_r){} try{ if(M3.cabSo){ (M3.cabR||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.cabR=[]; m3CabSo(''); } else if(M3.eqSo) m3EqSo(false); }catch(_e){} if(M3.entrega && (e||'maq')!=='maq') m3Entrega(false); M3.esc=e||'maq'; var w=M3.el; if(!w) return; var sel=w.querySelector('[data-m3esc]'); if(sel) sel.value=M3.esc;
   w.setAttribute('data-esc', M3.esc); document.documentElement.classList.toggle('m3-esc-ccm', M3.esc==='ccm');
@@ -1291,7 +1294,7 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
     var tot=0; g.cl.forEach(function(c,ci){ var d=3.6+0.22*c.ts.length+(ci===0?0.10*g.L.length:0); S.push({k:'voa', d:ci?1.4:1.8, pose:c.pose, g:g, cl:c}); S.push({k:'grupo', d:d, pose:c.pose, g:g, cl:c, t00:tot}); tot+=d+(ci?1.3:0); }); if(D.eq && g.semPos){ var sp={ts:[], sp:1}; S.push({k:'voa', d:1.6, pose:GERAL, g:g, cl:sp}); S.push({k:'grupo', d:3.6+0.3*g.semPos, pose:GERAL, g:g, cl:sp}); } });
   S.push({k:'voa', d:1.6, pose:GERAL}); S.push({k:'fim', d:5, pose:GERAL});
   var t0=0; S.forEach(function(sg){ sg.t0=t0; t0+=sg.d; }); var DUR=t0, N=Math.round(DUR*FPS);
-  var R=M3.R, cam=M3.cam; R.setSize(W,H,false); cam.aspect=W/H;
+  var R=M3.R, cam=M3.cam, SS=O.ss||1.5; R.setSize(Math.round(W*SS),Math.round(H*SS),false); cam.aspect=W/H;  /* 22/12 (dona: imagem embaçada): desenha 1,5× maior e reduz — bordas mais nítidas */
   var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var g2=cv.getContext('2d');
   var ease=function(u){ return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2; };
   var rr=function(x,y,w,h,r){ g2.beginPath(); g2.moveTo(x+r,y); g2.arcTo(x+w,y,x+w,y+h,r); g2.arcTo(x+w,y+h,x,y+h,r); g2.arcTo(x,y+h,x,y,r); g2.arcTo(x,y,x+w,y,r); g2.closePath(); };
@@ -1386,11 +1389,11 @@ window.__m3RelAv=async function(P, sink, O){ O=O||{}; var base=0, FPS=20, ini=O.
 var M3_RELAV_CACHE=null;
 function m3RelAvSig(P){ var s=JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
 window.__m3RelAvGrava=async function(P, prog, stop){ if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined') throw new Error('este navegador não grava vídeo — use o Chrome ou o Edge');
-  var cod=null, BR=1500000; for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1280,height:720,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
+  var cod=null, BR=5000000;  /* 22/12 (dona: embaçado): 1,5 → 5 Mbps */ for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1280,height:720,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
   var MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href), err=null;
   var mux=new MX.Muxer({target:new MX.ArrayBufferTarget(), video:{codec:'avc', width:1280, height:720, frameRate:20}, fastStart:'in-memory'});
   var enc=new VideoEncoder({output:function(ch,meta){ mux.addVideoChunk(ch,meta); }, error:function(e){ err=e; }}); enc.configure({codec:cod, width:1280, height:720, bitrate:BR, framerate:20, avc:{format:'avc'}});
-  var R=await window.__m3RelAv(P, async function(cv, gi, k, i, n){ if(err) throw err; var f=new VideoFrame(cv,{timestamp:gi*50000, duration:50000}); enc.encode(f,{keyFrame:gi%40===0}); f.close(); if(prog) prog(cv, k, i, n);
+  var R=await window.__m3RelAv(P, async function(cv, gi, k, i, n){ if(err) throw err; var f=new VideoFrame(cv,{timestamp:gi*50000, duration:50000}); enc.encode(f,{keyFrame:gi%40===0}); f.close(); if(prog){ var pw=prog(cv, k, i, n, gi); if(pw && pw.then) await pw; }
       if(enc.encodeQueueSize>6) await new Promise(function(r){ setTimeout(r,15); }); else if(gi%10===9) await new Promise(function(r){ setTimeout(r,0); }); }, {stop:stop});
   if(stop && stop()){ try{ enc.close(); }catch(e){} return null; }
   await enc.flush(); enc.close(); if(err) throw err; mux.finalize();
