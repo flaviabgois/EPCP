@@ -608,7 +608,8 @@ function m3RelAv(on){ var host=M3.el&&(M3.el.querySelector('.m3')||M3.el), ov=M3
       v.addEventListener('timeupdate', function(){ var t=v.currentTime, k=0; (V.marcas||[]).forEach(function(m,i){ if(t>=(m.s||0)-0.01) k=i; }); parts.forEach(function(b,i){ b.style.outline=i===k?'2px solid #7DD3FC':''; }); }); return v; };
   (async function(){ var sig=window.__m3RelAvSig(P), U=null; try{ U=await window.__m3RelAvUltimo(); }catch(e){}
     if(U && U.sig===sig){ toca(U, false); return; }
-    if(U){ toca(U, true); var N=null; while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,200); }); if(stop()) return;
+    /* 22/12 (dona: "continuam do mesmo jeito"): vídeo guardado desatualizado não é mais mostrado — passa direto para a exibição ao vivo com os dados de agora */
+    if(false && U){ toca(U, true); var N=null; while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,200); }); if(stop()) return;
       /* 22/12 (dona: travava ao pausar): a gravação nova só anda enquanto o vídeo está pausado ou terminou — não disputa com a exibição */
       try{ N=await window.__m3RelAvVideo(P, async function(){ var vv=box.querySelector('video'); while(vv && !vv.paused && !vv.ended && !stop()) await new Promise(function(r){ setTimeout(r,300); }); }, stop); }catch(e){ console.error(e); q.textContent=q.textContent.replace(' · atualizando com os dados de agora…',''); return; }
       if(!N || stop()) return; var ja=box.querySelector('video'); if(ja && !ja.paused && ja.currentTime>2){ var bt=document.createElement('button'); bt.type='button'; bt.textContent='↻ Ver com os dados de agora'; bt.style.cssText=BT+';background:#1E5F3A;border-color:#2E7D32'; bt.onclick=function(){ toca(N, false); }; cb.insertBefore(bt, cb.firstChild); q.textContent='versão com os dados de agora pronta'; } else toca(N, false); return; }
@@ -1273,10 +1274,12 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
   var clsObjs=function(v){ if(M3.clsM) M3.clsM.visible=v; (M3.clsOwn||[]).forEach(function(o){ o.visible=v; }); };
   var segs=[], HI=[];
   var C={inst:'#2ECC71', and:'#FFC107', no:'#EF4444', pur:'#A855F7', ml:'#2ECC71'};
+  /* 22/12 (dona): nos equipamentos que faltam, a cor segue o status — amarelo em andamento, vermelho não instalado (sem iniciar); prioritário ganha o anel roxo por fora */
+  var stCor=function(r, g){ if(!EQ || !r || r.and==null || g.k==='instP' || g.k==='inst') return r&&r.p?C.pur:g.cor; return r.and?C.and:C.no; };
   /* grupos */
   var G=D.groups.map(function(g){ var L=rows.filter(g.f).sort(function(a,b){ return (b.p?1:0)-(a.p?1:0) || a.t.localeCompare(b.t,'pt',{numeric:true}); });
     var withP=L.filter(function(r){ return POS[r.t]; }).map(function(r){ return r.t; });
-    var m=mk(withP, function(t){ return byT[t].p?C.pur:g.cor; }, false);
+    var m=mk(withP, function(t){ return stCor(byT[t], g); }, false);
     var c=new T.Vector3(), lo=new T.Vector3(1e9,1e9,1e9), hi=new T.Vector3(-1e9,-1e9,-1e9);
     withP.forEach(function(t){ var p=POS[t].c; c.x+=p[0]; c.y+=p[1]; c.z+=p[2]; lo.min(new T.Vector3(p[0],p[1],p[2])); hi.max(new T.Vector3(p[0],p[1],p[2])); }); if(withP.length) c.divideScalar(withP.length);
     var ext=withP.length?Math.max(hi.x-lo.x, hi.z-lo.z, (hi.y-lo.y)*1.5):0;
@@ -1352,8 +1355,8 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
     g2.fillStyle='#FCA5A5'; g2.font='800 24px '+FT; g2.fillText('faltam '+D.k.falta+(D.eq?' para concluir':' para instalar'), x+28, yy+28); g2.restore(); };
   var aneis=function(g, al, t, LST){ g2.save(); (LST||g.P).forEach(function(tag,i){ var p=POS[tag].c; v.set(p[0],p[1],p[2]).project(cam); if(v.z>1) return; var sx=(v.x+1)/2*W, sy=(1-v.y)/2*H; if(sx<0||sx>W-PW-20||sy<0||sy>H) return;
       var d=cam.position.distanceTo(new T.Vector3(p[0],p[1],p[2])), rad=Math.max(14, Math.min(60, 700/d)), pr=byT[tag].p, ap=Math.min(1, Math.max(0,(t-0.3-i*0.04)*3))*al; if(ap<=0) return;
-      var pulse=1+0.12*Math.sin(t*5+i); g2.globalAlpha=ap; g2.lineWidth=pr?4:3; g2.strokeStyle=pr?'#C084FC':g.cor; g2.beginPath(); g2.arc(sx,sy,rad*pulse,0,7); g2.stroke();
-      g2.globalAlpha=ap*0.35; g2.lineWidth=8; g2.beginPath(); g2.arc(sx,sy,rad*pulse+5,0,7); g2.stroke();
+      var pulse=1+0.12*Math.sin(t*5+i); var cr=stCor(byT[tag], g), sc=(EQ && byT[tag].and!=null && g.k!=='instP')?cr:(pr?'#C084FC':g.cor); g2.globalAlpha=ap; g2.lineWidth=pr?4:3; g2.strokeStyle=sc; g2.beginPath(); g2.arc(sx,sy,rad*pulse,0,7); g2.stroke();
+      if(pr && sc!=='#C084FC'){ g2.strokeStyle='#C084FC'; g2.globalAlpha=ap*0.9; } else g2.globalAlpha=ap*0.35; g2.lineWidth=pr?5:8; g2.beginPath(); g2.arc(sx,sy,rad*pulse+5,0,7); g2.stroke();
       if((LST||g.P).length<=10){ g2.globalAlpha=ap; g2.font='700 13px '+FT; var tw=g2.measureText(tag).width+12; g2.fillStyle='rgba(10,22,40,.85)'; rr(sx+rad+4, sy-11, tw, 22, 6); g2.fill(); g2.fillStyle=pr?'#E9D5FF':'#fff'; g2.textBaseline='middle'; g2.fillText(tag, sx+rad+10, sy+1); } }); g2.restore(); };
   var si=0, prevPose=GERAL, cur=null;
   try{
@@ -1389,7 +1392,7 @@ window.__m3RelAv=async function(P, sink, O){ O=O||{}; var base=0, FPS=20, ini=O.
   return {N:base, marcas:marcas, fps:FPS}; };
 /* 21/12 (dona: "voltar e adiantar"): o vídeo é gravado na hora (dados atuais) e tocado num player de verdade; fica guardado na memória enquanto os dados não mudarem */
 var M3_RELAV_CACHE=null;
-function m3RelAvSig(P){ var s='1080|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
+function m3RelAvSig(P){ var s='1080|cor-status|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
 window.__m3RelAvGrava=async function(P, prog, stop){ if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined') throw new Error('este navegador não grava vídeo — use o Chrome ou o Edge');
   var cod=null, BR=9000000;  /* 22/12 (dona: embaçado): 1,5 → 5 Mbps */ for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1920,height:1080,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
   var MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href), err=null;
