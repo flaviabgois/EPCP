@@ -17487,7 +17487,7 @@ function mqSsopInfo(ss){ var I=mqCmIx(); if(!I) return null; var S=(I.X.C.S||{})
   var PR=null; Object.keys(eq).some(function(t){ var d=ST.byTag[t]&&ST.byTag[t].d; if(d&&d.prior){ PR=d; return true; } return false; });
   var st=S.ccmOk?'✓ CCM concluído':(S.ccmSem?'CCM '+S.ccmSem:'CCM sem semana');
   return {ss:ss, nome:S.nome||'', prio:!!(PR||S.prio), sub:PR&&PR.subgrupo||'', ccm:st, eq:Object.keys(eq).sort().map(function(t){ var r=ST.byTag[t]; return {t:t, d:(r&&r.d&&(r.d.desc||r.d.descricao))||((r&&r.e&&r.e.desc)||'')}; }), ci:Object.keys(ci).sort()}; }
-function mqLoad3d(cb){ if(MQ.m3) return cb(); if(MQ._l3){ MQ._l3.push(cb); return; } MQ._l3=[cb]; var s=document.createElement('script'); s.src='maq/maq3d.js?r=21801535&v=25'; s.onload=function(){ var q=MQ._l3||[]; MQ._l3=null; try{ MQ.m3=window.__m3init(esc,mqCor,MQ,MQ_Z,MQ_COMO,ST,renderCmMaq,{cab:function(){ try{ return cabRows(); }catch(e){ return []; } }, side:function(v){ var nv=v===true?true:v===false?false:!MQ.side; if(nv===!!MQ.side && v!=null) return; MQ.side=nv; renderCmMaq(); }, sideOn:function(){ return !!MQ.side; }, cm:function(t,k,p){ try{ return mqCmInfo(t,k,p); }catch(e){ console.error(e); return ''; } }, bind:function(b){ try{ mqCmBind(b); }catch(e){} }, ssFind:function(q){ try{ return mqSsopFind(q); }catch(e){ return []; } }, ssInfo:function(q){ try{ return mqSsopInfo(q); }catch(e){ console.error(e); return null; } }}); }catch(e){ console.error(e); return; } q.forEach(function(f){ f(); }); }; s.onerror=function(){ MQ._l3=null; var sl=$('m3slot'); if(sl) sl.innerHTML='<div class="pf-sub" style="padding:20px">Não foi possível carregar a maquete 3D. Use o esquema animado.</div>'; }; document.head.appendChild(s); }
+function mqLoad3d(cb){ if(MQ.m3) return cb(); if(MQ._l3){ MQ._l3.push(cb); return; } MQ._l3=[cb]; var s=document.createElement('script'); s.src='maq/maq3d.js?r=21801536&v=25'; s.onload=function(){ var q=MQ._l3||[]; MQ._l3=null; try{ MQ.m3=window.__m3init(esc,mqCor,MQ,MQ_Z,MQ_COMO,ST,renderCmMaq,{cab:function(){ try{ return cabRows(); }catch(e){ return []; } }, side:function(v){ var nv=v===true?true:v===false?false:!MQ.side; if(nv===!!MQ.side && v!=null) return; MQ.side=nv; renderCmMaq(); }, sideOn:function(){ return !!MQ.side; }, cm:function(t,k,p){ try{ return mqCmInfo(t,k,p); }catch(e){ console.error(e); return ''; } }, bind:function(b){ try{ mqCmBind(b); }catch(e){} }, ssFind:function(q){ try{ return mqSsopFind(q); }catch(e){ return []; } }, ssInfo:function(q){ try{ return mqSsopInfo(q); }catch(e){ console.error(e); return null; } }}); }catch(e){ console.error(e); return; } q.forEach(function(f){ f(); }); }; s.onerror=function(){ MQ._l3=null; var sl=$('m3slot'); if(sl) sl.innerHTML='<div class="pf-sub" style="padding:20px">Não foi possível carregar a maquete 3D. Use o esquema animado.</div>'; }; document.head.appendChild(s); }
 function renderCmMaq(){ var root=$('mqRoot'); if(!root) return; if(!ST.loaded.equip){ root.innerHTML=loadingHTML(); return; }
   var D=mqCalc(); if(!D){ cmSemDados(root); return; }
   var T=D.T, tp=T.hh?Math.round(T.ex/T.hh*100):0;
@@ -19781,17 +19781,30 @@ reuPrioHTML=function(){
    Aberto a partir da aba Maquete, o modo reunião começa pelo vídeo. */
 (function(){ try{
   var REL={t:'Relatórios de avanço (maquete)', v:'ccmmaq', rel:true, dur:1800000};
-  var _rl=reuLista; reuLista=function(){ var L=_rl.apply(this, arguments); if(reuPode('ccmmaq')) L.push(REL); return L; };
+  /* 23/12 (dona): o modo reunião passa a ser só o relatório, nesta ordem: vídeo de Motores · 1º slide do Relatório visual de Equipamentos · vídeo de Equipamentos ·
+     2º, 3º e 4º slides de Equipamentos · 1º e 2º slides do Relatório visual de Comissionamento · vídeo de Luminárias */
+  reuLista=function(){ var mq=reuPode('ccmmaq'), rv=reuPode('relatorio'), cm=reuPode('ccmrv'), L=[];
+    if(mq) L.push({t:'Motores — vídeo', v:'ccmmaq', rel:'mot', dur:1800000});
+    if(rv) L.push({t:'Relatório visual de equipamentos', v:'relatorio', rv:0, dur:20000});
+    if(mq) L.push({t:'Equipamentos — vídeo', v:'ccmmaq', rel:'eq', dur:1800000});
+    if(rv) [1,2,3].forEach(function(n){ L.push({t:'Relatório visual de equipamentos', v:'relatorio', rv:n, dur:20000}); });
+    if(cm){ L.push({t:'Malhas', v:'ccmrv', sl:0, dur:20000}); L.push({t:'Programação da semana', v:'ccmrv', sl:1, dur:20000}); }
+    if(mq) L.push({t:'Luminárias — vídeo', v:'ccmmaq', rel:'lum', dur:1800000});
+    return L; };
+  var rvSlide=function(n){ var d=$('rvDeck'); if(!d) return; var W=[].slice.call(d.querySelectorAll('.sv-slide-wrap')).filter(function(w){ return !w.hasAttribute('data-detail'); }); if(!W.length) return;
+    d.querySelectorAll('.sv-slide-wrap').forEach(function(w){ w.style.display='none'; }); if(W[n]) W[n].style.display=''; var tb=document.querySelector('#view-relatorio .rv-toolbar'); if(tb) tb.style.display='none'; window.scrollTo(0,0); try{ window.dispatchEvent(new Event('resize')); }catch(e){} };
+  var rvTodos=function(){ var d=$('rvDeck'); if(d) d.querySelectorAll('.sv-slide-wrap').forEach(function(w){ w.style.display=''; }); var tb=document.querySelector('#view-relatorio .rv-toolbar'); if(tb) tb.style.display=''; };
   var relAtual=function(){ return REU.on && REU.L && REU.L[REU.i] && REU.L[REU.i].rel; };
-  var _ir=reuIr; reuIr=function(i){ var era=relAtual(); var r=_ir.apply(this, arguments);
-    if(relAtual()){ REU.dur=1800000; var x=REU.L[REU.i]; setTimeout(function(){ if(REU.L[REU.i]!==x || !REU.on) return; if(window.__m3RelAvAbre) window.__m3RelAvAbre().then(function(){ if(REU.pausa && window.__m3RelAvPausa) window.__m3RelAvPausa(true); }); }, 300); }
+  var _ir=reuIr; reuIr=function(i){ var era=relAtual(); var r=_ir.apply(this, arguments); var xa=REU.L[REU.i];
+    if(xa && xa.rv!=null){ [300,1200,3000].forEach(function(t){ setTimeout(function(){ if(REU.on && REU.L[REU.i]===xa) rvSlide(xa.rv); }, t); }); } else rvTodos();
+    if(relAtual()){ REU.dur=1800000; var x=REU.L[REU.i]; setTimeout(function(){ if(REU.L[REU.i]!==x || !REU.on) return; if(window.__m3RelAvAbre) window.__m3RelAvAbre(x.rel===true?null:x.rel).then(function(){ if(REU.pausa && window.__m3RelAvPausa) window.__m3RelAvPausa(true); }); }, 300); }
     else if(era && window.__m3RelAvFecha) window.__m3RelAvFecha();
     return r; };
   var _pz=reuPausa; reuPausa=function(f){ var r=_pz.apply(this, arguments); if(relAtual() && window.__m3RelAvPausa) window.__m3RelAvPausa(!!REU.pausa); return r; };
-  var _sa=reuSair; reuSair=function(){ var era=relAtual(); var r=_sa.apply(this, arguments); if(era && window.__m3RelAvFecha) window.__m3RelAvFecha(); return r; };
+  var _sa=reuSair; reuSair=function(){ var era=relAtual(); var r=_sa.apply(this, arguments); if(era && window.__m3RelAvFecha) window.__m3RelAvFecha(); rvTodos(); return r; };
   window.addEventListener('m3relav-dur', function(e){ if(relAtual() && e.detail>0){ REU.dur=Math.round(e.detail*1000)+2000; REU.ini=performance.now(); REU.gasto=0; } });
-  window.addEventListener('m3relav-fim', function(){ if(relAtual()) setTimeout(function(){ if(relAtual()) reuIr(REU.i+1); }, 1500); });
-  var _en=reuEntrar; reuEntrar=function(){ var naMaq=ST.view==='ccmmaq'; var r=_en.apply(this, arguments); if(naMaq && REU.on){ var k=-1; REU.L.forEach(function(x,j){ if(x.rel) k=j; }); if(k>=0) reuIr(k); } return r; };
+  window.addEventListener('m3relav-fim', function(){ if(!relAtual() || performance.now()-REU.ini<2500) return; var x=REU.L[REU.i]; setTimeout(function(){ if(relAtual() && REU.L[REU.i]===x) reuIr(REU.i+1); }, 1500); });
+  var _en=reuEntrar; reuEntrar=function(){ var r=_en.apply(this, arguments); return r; };  /* 23/12: começa sempre pelo vídeo de Motores */
   var b=$('reuBtn'); if(b) b.onclick=function(){ reuEntrar(); };
 }catch(e){ console.error(e); } })();
 /* 15/12 (dona): Perguntar — quando a resposta é sobre poucos itens (até 8), traz TUDO de cada um: equipamento (status, etapas, pendência, chegada, OD, prioridade, SSOP, pasta, medição, teste do engenheiro, malha, programação da semana e todos os circuitos com status); circuito (etapas, medição, teste, extremidades); malha (TAGs e testes). */

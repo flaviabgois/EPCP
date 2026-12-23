@@ -610,8 +610,23 @@ function m3RelAv(on){ var host=M3.el&&(M3.el.querySelector('.m3')||M3.el), ov=M3
       add('10 s ⏩', function(){ v.currentTime=Math.min(v.duration||1e9, v.currentTime+10); }, 'Adiantar 10 segundos');
       v.addEventListener('ended', function(){ try{ window.dispatchEvent(new CustomEvent('m3relav-fim')); }catch(_f){} }); ov._pausa=function(b){ try{ if(b) v.pause(); else v.play(); }catch(_p){} }; ov._ao=V.dur||0; try{ v.addEventListener('loadedmetadata', function(){ try{ window.dispatchEvent(new CustomEvent('m3relav-dur',{detail:v.duration})); }catch(_d){} }, {once:true}); }catch(_m){}
       v.addEventListener('timeupdate', function(){ var t=v.currentTime, k=0; (V.marcas||[]).forEach(function(m,i){ if(t>=(m.s||0)-0.01) k=i; }); parts.forEach(function(b,i){ b.style.outline=i===k?'2px solid #7DD3FC':''; }); }); return v; };
+  /* 23/12 (dona): no modo reunião cada vídeo entra sozinho (Motores, Equipamentos, Luminárias) — M3.ravParte = 'mot' | 'eq' | 'lum' */
+  var PK=M3.ravParte||null, kk=-1; if(PK) P.forEach(function(p,i){ if(p.k===PK) kk=i; });
+  var trecho=function(v, V){ var M=V.marcas||[], s0=(M[kk]&&M[kk].s)||0, fim=false, e0=function(){ return (M[kk+1]&&M[kk+1].s) || v.duration || 1e9; };
+    var ini=function(){ try{ v.currentTime=s0; }catch(e){} try{ window.dispatchEvent(new CustomEvent('m3relav-dur',{detail:Math.max(1,e0()-s0)})); }catch(e){} };
+    if(v.readyState>=1) setTimeout(ini,0); else v.addEventListener('loadedmetadata', function(){ setTimeout(ini,0); }, {once:true});
+    v.addEventListener('timeupdate', function(){ if(!fim && v.currentTime>=e0()-0.08 && v.currentTime>s0+0.5){ fim=true; v.pause(); try{ window.dispatchEvent(new CustomEvent('m3relav-fim')); }catch(e){} } }); };
   (async function(){ var sig=window.__m3RelAvSig(P), U=null; try{ U=await window.__m3RelAvUltimo(); }catch(e){}
-    if(U && U.sig===sig){ toca(U, false); return; }
+    if(U && U.sig===sig){ var vU=toca(U, false); if(kk>=0) trecho(vU, U); return; }
+    if(kk>=0){ while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,100); }); if(stop()) return;
+      /* sem o vídeo completo guardado: passa só esta parte, ao vivo (sem gravar) */
+      var pausaP=false, t0P=null, g0P=0, pbP=document.createElement('button'); pbP.type='button'; pbP.textContent='⏸ Pausar'; pbP.style.cssText=BT; pbP.onclick=function(){ pausaP=!pausaP; pbP.textContent=pausaP?'▶ Continuar':'⏸ Pausar'; }; ov._pausa=function(b){ pausaP=!!b; pbP.textContent=pausaP?'▶ Continuar':'⏸ Pausar'; }; cb.innerHTML=''; cb.appendChild(pbP);
+      q.textContent=P[kk].t+' · dados de agora';
+      try{ await window.__m3RelAv([P[kk]], function(cv, gi){ dg.drawImage(cv,0,0,dc.width,dc.height);
+          if(pausaP) return (async function(){ while(pausaP && !stop()) await new Promise(function(r){ setTimeout(r,150); }); t0P=null; })();
+          if(t0P==null){ t0P=performance.now(); g0P=gi; } var w=t0P+(gi-g0P)*50-performance.now(); return w>4?new Promise(function(r){ setTimeout(r,w); }):null; }, {stop:stop}); }
+      catch(e){ console.error(e); q.textContent='Não foi possível montar o vídeo: '+(e&&e.message||e); }
+      if(!stop()) try{ window.dispatchEvent(new CustomEvent('m3relav-fim')); }catch(_f){} return; }
     /* 22/12 (dona: "continuam do mesmo jeito"): vídeo guardado desatualizado não é mais mostrado — passa direto para a exibição ao vivo com os dados de agora */
     if(false && U){ toca(U, true); var N=null; while(M3.snapBusy && !stop()) await new Promise(function(r){ setTimeout(r,200); }); if(stop()) return;
       /* 22/12 (dona: travava ao pausar): a gravação nova só anda enquanto o vídeo está pausado ou terminou — não disputa com a exibição */
@@ -643,8 +658,8 @@ function m3WalkGoTick(C){ var g=C.wgo, f=Math.min(1,(performance.now()-g.t0)/g.d
   C.yaw=yawSeg+d*w; C.pit=-0.03+(pitAlvo+0.03)*w; if(f>=1) C.wgo=null; }
 window.__m3VerTag=async function(t){ try{ if(!M3.introDone){ M3.introDone=true; M3.semIntro=true; } }catch(e){} for(var i=0;i<240 && !(M3.ok && M3.el && M3.run);i++) await new Promise(function(r){ setTimeout(r,500); }); if(!(M3.ok && M3.el)) return false; await new Promise(function(r){ setTimeout(r,1100); }); try{ clearTimeout(M3.introT); if(M3.introFast){ M3.introFast=false; m3StopTour(); var pj=M3.st&&M3.st.querySelector('.m3-pular'); if(pj) pj.remove(); } }catch(e){} try{ if(M3.esc && M3.esc!=='maq') m3EscSet('maq'); }catch(e){} var inp=m3Q('.m3-sr input'); if(inp) inp.value=t; m3GoTag(t); try{ var p=m3TagPos(t); if(p && m3Coberto(p)) setTimeout(function(){ m3AndaAte(p); }, 200); }catch(e){ console.error(e); } return true; };
 /* 22/12 (dona): modo reunião — o passo da maquete passa o vídeo dos Relatórios de avanço */
-window.__m3RelAvAbre=async function(){ for(var i=0;i<240 && !(M3.ok && M3.el);i++) await new Promise(function(r){ setTimeout(r,500); }); if(!(M3.ok && M3.el)) return false; m3EscSet('rel'); return true; };
-window.__m3RelAvFecha=function(){ try{ if(M3.el && M3.el.querySelector('.m3-relav')) m3EscSet('maq'); }catch(e){} };
+window.__m3RelAvAbre=async function(parte){ for(var i=0;i<240 && !(M3.ok && M3.el);i++) await new Promise(function(r){ setTimeout(r,500); }); if(!(M3.ok && M3.el)) return false; M3.ravParte=parte||null; if(M3.el.querySelector('.m3-relav')) m3EscSet('maq'); m3EscSet('rel'); return true; };
+window.__m3RelAvFecha=function(){ try{ M3.ravParte=null; if(M3.el && M3.el.querySelector('.m3-relav')) m3EscSet('maq'); }catch(e){} };
 window.__m3RelAvPausa=function(b){ try{ var ov=M3.el&&M3.el.querySelector('.m3-relav'); if(ov && ov._pausa) ov._pausa(b); }catch(e){} };
 function m3EscSet(e){ try{ m3RelAv((e||'maq')==='rel'); }catch(_r){} try{ if(M3.cabSo){ (M3.cabR||[]).forEach(function(o){ M3.S.remove(o); if(o.geometry) o.geometry.dispose(); }); M3.cabR=[]; m3CabSo(''); } else if(M3.eqSo) m3EqSo(false); }catch(_e){} if(M3.entrega && (e||'maq')!=='maq') m3Entrega(false); M3.esc=e||'maq'; var w=M3.el; if(!w) return; var sel=w.querySelector('[data-m3esc]'); if(sel) sel.value=M3.esc;
   w.setAttribute('data-esc', M3.esc); document.documentElement.classList.toggle('m3-esc-ccm', M3.esc==='ccm');
@@ -1137,12 +1152,16 @@ function m3IlTick(t){ var cam=M3.cam, T=M3.T;
 /* 17/12 (dona): imagem e vídeo da maquete com o avanço atual das luminárias e o % por área, sem a subestação — substitui o mapa de calor de luminárias (modo reunião e relatórios).
    AR: [{area, pct, cor}] vem da plataforma (mesmos números do relatório). Luzes reais: acesa = instalada; não instalada vermelha (sem brilho). Subestação cortada (plano em z=-70). */
 var M3_SNAP={tg:[152,25,-232], ph:0.8};
+/* 23/12 (dona: quadrado das áreas 220 e 230 não pegava a área toda; 240 grande demais): limites em planta (x, z) pelas TAGs da base em cada área —
+   220: PL-12009 (z −325) a B-12029C (−290) · 230: UH-12002 (−279) a B-12014A (−249) e Z-12902C · 240: B-12014B (−245) a HV-120050 (−227); de x 111 (limite de bateria) a 141 (pipe-rack) */
+var M3_IL_BOXFIX={'220':[[111,-331],[141,-281]], '230':[[111,-281],[141,-246.5]], '240':[[111,-246.5],[141,-225.5]]};
 async function m3SnapPrep(){ var T=M3.T, sv={ent:!!M3.entrega, il:!!M3.il, dia:M3.ilDia, circ:M3.ilCirc, selP:M3.ilSelP, cls:M3.cls||''};
   M3.snapBusy=true; M3.introDone=true; try{ clearTimeout(M3.introT); var pb=M3.st&&M3.st.querySelector('.m3-pular'); if(pb) pb.remove(); m3StopTour(); }catch(e){}   /* sem o passeio de abertura no meio da gravação */
   if(M3.entrega){ M3.entrega=false; var lg=M3.st.querySelector('.m3-entrega'); if(lg) lg.remove(); if(M3.enM) M3.enM.visible=false; }
   if(M3.il){ M3.ilAll=false; await m3IlSet(false); }
   M3.ilAll=false; M3.ilDia=false; M3.ilCirc=null; M3.ilSelP=null; await m3IlSet(true); if(!M3.il||!M3.ilD) return {sv:sv, A:null};
-  var D=M3.ilD, A=[]; m3IlAreas(D).forEach(function(a){ if(a.a==='SE') return; var c=[0,0,0], k=0; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0){ c[0]+=r[1]; c[1]+=r[2]; c[2]+=r[3]; k++; } }); if(!k) return; var lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0) for(var q=0;q<3;q++){ lo[q]=Math.min(lo[q],r[1+q]); hi[q]=Math.max(hi[q],r[1+q]); } }); A.push({a:a.a, v:new T.Vector3(c[0]/k, c[1]/k+5, c[2]/k), c:new T.Vector3(c[0]/k, c[1]/k, c[2]/k), lo:lo, hi:hi}); });
+  var D=M3.ilD, A=[]; m3IlAreas(D).forEach(function(a){ if(a.a==='SE') return; var c=[0,0,0], k=0; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0){ c[0]+=r[1]; c[1]+=r[2]; c[2]+=r[3]; k++; } }); if(!k) return; var lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0) for(var q=0;q<3;q++){ lo[q]=Math.min(lo[q],r[1+q]); hi[q]=Math.max(hi[q],r[1+q]); } }); var bf=M3_IL_BOXFIX[a.a]; if(bf){ lo[0]=bf[0][0]; lo[2]=bf[0][1]; hi[0]=bf[1][0]; hi[2]=bf[1][1]; c[0]=(lo[0]+hi[0])/2*k; c[2]=(lo[2]+hi[2])/2*k; }
+    A.push({a:a.a, v:new T.Vector3(c[0]/k, c[1]/k+5, c[2]/k), c:new T.Vector3(c[0]/k, c[1]/k, c[2]/k), lo:lo, hi:hi}); });
   try{ (M3.ilPL||[]).forEach(function(l){ l.intensity=0; }); }catch(e){}
   try{ (M3.ilObj||[]).forEach(function(o){ var m=o.material; if(m&&m.color&&m.color.getHexString()==='8e1f21'){ m.color.set('#E04343'); if(o.isPoints) m.size=6; } }); }catch(e){}
   M3.R.clippingPlanes=[new T.Plane(new T.Vector3(0,0,-1),-70)];
@@ -1416,7 +1435,7 @@ window.__m3RelAv=async function(P, sink, O){ O=O||{}; var base=0, FPS=20, ini=O.
   return {N:base, marcas:marcas, fps:FPS}; };
 /* 21/12 (dona: "voltar e adiantar"): o vídeo é gravado na hora (dados atuais) e tocado num player de verdade; fica guardado na memória enquanto os dados não mudarem */
 var M3_RELAV_CACHE=null;
-function m3RelAvSig(P){ var s='1080|cor-status|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
+function m3RelAvSig(P){ var s='1080|cor-status|areas2312|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
 window.__m3RelAvGrava=async function(P, prog, stop){ if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined') throw new Error('este navegador não grava vídeo — use o Chrome ou o Edge');
   var cod=null, BR=9000000;  /* 22/12 (dona: embaçado): 1,5 → 5 Mbps */ for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1920,height:1080,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
   var MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href), err=null;
