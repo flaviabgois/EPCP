@@ -1154,14 +1154,14 @@ function m3IlTick(t){ var cam=M3.cam, T=M3.T;
 var M3_SNAP={tg:[152,25,-232], ph:0.8};
 /* 23/12 (dona: quadrado das áreas 220 e 230 não pegava a área toda; 240 grande demais): limites em planta (x, z) pelas TAGs da base em cada área —
    220: PL-12009 (z −325) a B-12029C (−290) · 230: UH-12002 (−279) a B-12014A (−249) e Z-12902C · 240: B-12014B (−245) a HV-120050 (−227); de x 111 (limite de bateria) a 141 (pipe-rack) */
-var M3_IL_BOXFIX={'220':[[111,-331],[141,-281]], '230':[[111,-281],[141,-246.5]], '240':[[111,-246.5],[141,-225.5]]};
+var M3_IL_BOXFIX={'220':[[111,-331],[141,-281]], '230':[[111,-281],[141,-246.5],[14.5,31]], '240':[[111,-246.5],[141,-225.5]]};
 async function m3SnapPrep(){ var T=M3.T, sv={ent:!!M3.entrega, il:!!M3.il, dia:M3.ilDia, circ:M3.ilCirc, selP:M3.ilSelP, cls:M3.cls||''};
   M3.snapBusy=true; M3.introDone=true; try{ clearTimeout(M3.introT); var pb=M3.st&&M3.st.querySelector('.m3-pular'); if(pb) pb.remove(); m3StopTour(); }catch(e){}   /* sem o passeio de abertura no meio da gravação */
   if(M3.entrega){ M3.entrega=false; var lg=M3.st.querySelector('.m3-entrega'); if(lg) lg.remove(); if(M3.enM) M3.enM.visible=false; }
   if(M3.il){ M3.ilAll=false; await m3IlSet(false); }
   M3.ilAll=false; M3.ilDia=false; M3.ilCirc=null; M3.ilSelP=null; await m3IlSet(true); if(!M3.il||!M3.ilD) return {sv:sv, A:null};
-  var D=M3.ilD, A=[]; m3IlAreas(D).forEach(function(a){ if(a.a==='SE') return; var c=[0,0,0], k=0; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0){ c[0]+=r[1]; c[1]+=r[2]; c[2]+=r[3]; k++; } }); if(!k) return; var lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0) for(var q=0;q<3;q++){ lo[q]=Math.min(lo[q],r[1+q]); hi[q]=Math.max(hi[q],r[1+q]); } }); var bf=M3_IL_BOXFIX[a.a]; if(bf){ lo[0]=bf[0][0]; lo[2]=bf[0][1]; hi[0]=bf[1][0]; hi[2]=bf[1][1]; c[0]=(lo[0]+hi[0])/2*k; c[2]=(lo[2]+hi[2])/2*k; }
-    A.push({a:a.a, v:new T.Vector3(c[0]/k, c[1]/k+5, c[2]/k), c:new T.Vector3(c[0]/k, c[1]/k, c[2]/k), lo:lo, hi:hi}); });
+  var D=M3.ilD, A=[]; m3IlAreas(D).forEach(function(a){ if(a.a==='SE') return; var c=[0,0,0], k=0; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0){ c[0]+=r[1]; c[1]+=r[2]; c[2]+=r[3]; k++; } }); if(!k) return; var lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; D.L.forEach(function(r){ if(a.pids.indexOf(r[7])>=0) for(var q=0;q<3;q++){ lo[q]=Math.min(lo[q],r[1+q]); hi[q]=Math.max(hi[q],r[1+q]); } }); var bf=M3_IL_BOXFIX[a.a]; if(bf){ lo[0]=bf[0][0]; lo[2]=bf[0][1]; hi[0]=bf[1][0]; hi[2]=bf[1][1]; c[0]=(lo[0]+hi[0])/2*k; c[2]=(lo[2]+hi[2])/2*k; if(bf[2]){ lo[1]=bf[2][0]; hi[1]=bf[2][1]; } }
+    A.push({a:a.a, v:new T.Vector3(c[0]/k, c[1]/k+5, c[2]/k), c:new T.Vector3(c[0]/k, c[1]/k, c[2]/k), lo:lo, hi:hi, vol:!!(bf&&bf[2])});   /* 23/12 (dona): 230 — caixa em volume até o telhado da casa de compressores (y 14,5 a 31; planta x 117–133,5 · z −275,5 a −246,5 pelo modelo) */ });
   try{ (M3.ilPL||[]).forEach(function(l){ l.intensity=0; }); }catch(e){}
   try{ (M3.ilObj||[]).forEach(function(o){ var m=o.material; if(m&&m.color&&m.color.getHexString()==='8e1f21'){ m.color.set('#E04343'); if(o.isPoints) m.size=6; } }); }catch(e){}
   M3.R.clippingPlanes=[new T.Plane(new T.Vector3(0,0,-1),-70)];
@@ -1214,7 +1214,7 @@ function m3VidTotal(g,W,H,tot,al){ g.save(); g.globalAlpha=al; var bw=520, bh=15
 /* dona 17/12: marcação da área bem visível (contorno da área no piso, preenchido, com o nome em cima), lista do avanço por área que vai ficando na tela e resumo instaladas / faltam no topo */
 function m3VidArea(g,W,H,z,al,t){ var T=M3.T, a=z.a, m=2.5, y0=a.lo[1]-0.5, P=[], v=new T.Vector3(), ok=true;
   /* dona 17/12 (área 250 marcada errado): área alta (torre) — marca o volume todo (contorno da caixa da área projetada), não só o pé no piso */
-  var alta=(a.hi[1]-a.lo[1])>20, C=alta?[[a.lo[0]-m,a.lo[1]-1,a.lo[2]-m],[a.hi[0]+m,a.lo[1]-1,a.lo[2]-m],[a.hi[0]+m,a.lo[1]-1,a.hi[2]+m],[a.lo[0]-m,a.lo[1]-1,a.hi[2]+m],[a.lo[0]-m,a.hi[1]+2,a.lo[2]-m],[a.hi[0]+m,a.hi[1]+2,a.lo[2]-m],[a.hi[0]+m,a.hi[1]+2,a.hi[2]+m],[a.lo[0]-m,a.hi[1]+2,a.hi[2]+m]]:[[a.lo[0]-m,y0,a.lo[2]-m],[a.hi[0]+m,y0,a.lo[2]-m],[a.hi[0]+m,y0,a.hi[2]+m],[a.lo[0]-m,y0,a.hi[2]+m]];
+  var alta=a.vol||(a.hi[1]-a.lo[1])>20, C=alta?[[a.lo[0]-m,a.lo[1]-1,a.lo[2]-m],[a.hi[0]+m,a.lo[1]-1,a.lo[2]-m],[a.hi[0]+m,a.lo[1]-1,a.hi[2]+m],[a.lo[0]-m,a.lo[1]-1,a.hi[2]+m],[a.lo[0]-m,a.hi[1]+2,a.lo[2]-m],[a.hi[0]+m,a.hi[1]+2,a.lo[2]-m],[a.hi[0]+m,a.hi[1]+2,a.hi[2]+m],[a.lo[0]-m,a.hi[1]+2,a.hi[2]+m]]:[[a.lo[0]-m,y0,a.lo[2]-m],[a.hi[0]+m,y0,a.lo[2]-m],[a.hi[0]+m,y0,a.hi[2]+m],[a.lo[0]-m,y0,a.hi[2]+m]];
   C.forEach(function(c){ v.set(c[0],c[1],c[2]).project(M3.cam); if(v.z>=1) ok=false; P.push([(v.x+1)/2*W,(1-v.y)/2*H]); }); if(!ok) return;
   if(alta){ P.sort(function(p,q){ return p[0]-q[0]||p[1]-q[1]; }); var cr=function(o,p,q){ return (p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]); }, lo2=[], up=[]; P.forEach(function(p){ while(lo2.length>=2&&cr(lo2[lo2.length-2],lo2[lo2.length-1],p)<=0) lo2.pop(); lo2.push(p); }); P.slice().reverse().forEach(function(p){ while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }); P=lo2.slice(0,-1).concat(up.slice(0,-1)); }
   var pu=0.5+0.5*Math.sin(t*5); g.save(); g.globalAlpha=al; g.beginPath(); P.forEach(function(p,k){ if(k) g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); }); g.closePath();
@@ -1327,6 +1327,7 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
     withP.forEach(function(t){ var p=POS[t].c; c.x+=p[0]; c.y+=p[1]; c.z+=p[2]; lo.min(new T.Vector3(p[0],p[1],p[2])); hi.max(new T.Vector3(p[0],p[1],p[2])); }); if(withP.length) c.divideScalar(withP.length);
     var ext=withP.length?Math.max(hi.x-lo.x, hi.z-lo.z, (hi.y-lo.y)*1.5):0;
     return Object.assign({}, g, {L:L, P:withP, m:m, c:c, ext:ext, semPos:L.length-withP.length}); });
+  G=G.filter(function(g){ if(g.L.length) return true; try{ if(g.m && g.m.parent) g.m.parent.remove(g.m); }catch(e){} return false; });   /* 23/12 (dona): grupo sem quantidade (ex.: 0 em andamento) não entra no vídeo */
   /* câmera */
   var UC=new T.Vector3(M3_SNAP.tg[0],M3_SNAP.tg[1],M3_SNAP.tg[2]);
   var poseAt=function(th,r,ph,tg){ return {p:new T.Vector3(tg.x+r*Math.sin(ph)*Math.sin(th), tg.y+r*Math.cos(ph), tg.z+r*Math.sin(ph)*Math.cos(th)), t:tg.clone()}; };
@@ -1355,7 +1356,7 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
   var render=function(pos,tg,off){ if(CLIP!=null){ clipPl.constant=CLIP; R.clippingPlanes=[clipPl]; } else if(R.clippingPlanes&&R.clippingPlanes.length) R.clippingPlanes=[]; cam.position.copy(pos); cam.lookAt(tg); cam.updateMatrixWorld(); if(off) cam.setViewOffset(W,H,off,0,W,H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); R.render(M3.S, cam); };
   var titulo=function(txt, sub, al){ g2.save(); g2.globalAlpha=al; g2.fillStyle='rgba(10,22,40,.88)'; g2.font='800 28px '+FT; var w=Math.min(W-PW-70, Math.max(g2.measureText(txt).width, sub?(g2.font='500 18px '+FT, g2.measureText(sub).width):0)+50); rr(30,26,w,sub?86:62,14); g2.fill();
     g2.fillStyle='#fff'; g2.font='800 28px '+FT; g2.textBaseline='middle'; g2.fillText(txt, 52, 57); if(sub){ g2.fillStyle='#C9D6E5'; g2.font='500 18px '+FT; g2.fillText(sub, 52, 92); } g2.restore(); };
-  var legenda=function(al){ var it=[[C.inst, D.k.inst+' instalados'],[C.and, D.k.and+' em andamento'],[C.no, D.k.ni+' não iniciados']]; g2.save(); g2.globalAlpha=al; g2.font='700 19px '+FT;
+  var legenda=function(al){ var it=[[C.inst, D.k.inst+' instalados']]; if(+D.k.and) it.push([C.and, D.k.and+' em andamento']); if(+D.k.ni) it.push([C.no, D.k.ni+' não iniciados']); g2.save(); g2.globalAlpha=al; g2.font='700 19px '+FT;
     var w=40; it.forEach(function(x){ w+=g2.measureText(x[1]).width+56; }); var x=(W-w)/2, y=H-74; g2.fillStyle='rgba(10,22,40,.85)'; rr(x,y,w,48,24); g2.fill(); x+=26; g2.textBaseline='middle';
     it.forEach(function(z){ g2.fillStyle=z[0]; g2.beginPath(); g2.arc(x+8,y+24,9,0,7); g2.fill(); g2.fillStyle='#fff'; g2.fillText(z[1], x+24, y+25); x+=g2.measureText(z[1]).width+56; }); g2.restore(); };
   var wrapL=function(txt, maxW){ var w=String(txt||'').split(/\s+/), L=[], cur=''; w.forEach(function(x){ var t=cur?cur+' '+x:x; if(g2.measureText(t).width>maxW && cur){ L.push(cur); cur=x; } else cur=t; }); if(cur) L.push(cur); return L; };
@@ -1383,15 +1384,15 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
       L={out:[], cw:cw0, cols:1}; }
     var cy=[ly,ly]; L.out.forEach(function(o,i){ var c=L.cols===2&&i>=L.half?1:0, cx=x+20+c*(L.cw+16), yy=cy[c], vis=Math.min(1, Math.max(0, (g.d - 0.3 - i*0.06)*4)); cy[c]+=o.hh; if(vis<=0) return; var r=o.r; g2.globalAlpha=al*vis;
       if(r.p){ g2.fillStyle='rgba(168,85,247,.25)'; rr(cx-6, yy, L.cw+8, o.hh-5, 8); g2.fill(); }
-      g2.fillStyle=r.p?'#F3E8FF':'#FFFFFF'; g2.font='800 '+fs+'px '+FT; g2.fillText(r.t, cx, yy+fs+2);
-      if(r.p){ g2.fillStyle='#D8B4FE'; g2.font='800 '+Math.max(9,fs-5)+'px '+FT; var pl='PRIORITÁRIO'; g2.fillText(pl, cx+L.cw-g2.measureText(pl).width-4, yy+fs+1); }
+      g2.fillStyle=r.p?'#F3E8FF':'#FFFFFF'; g2.font='800 '+fs+'px '+FT; g2.fillText(r.t, cx, yy+fs+2); var twT=g2.measureText(r.t).width;
+      if(r.p){ g2.fillStyle='#D8B4FE'; g2.font='800 '+Math.max(9,fs-5)+'px '+FT; var pl='PRIORITÁRIO', pw=g2.measureText(pl).width; if(twT+pw+14<=L.cw) g2.fillText(pl, cx+L.cw-pw-4, yy+fs+1); }   /* 23/12 (dona): TAG longo — sem o selo, para não sobrepor (o fundo roxo já marca) */
       g2.fillStyle=r.p?'#E9D5FF':'#C3D1E2'; g2.font='400 '+(fs-1)+'px '+FT; o.dl.forEach(function(ln,k){ g2.fillText(ln, cx, yy+fs+4+(k+1)*(fs+2)); }); });
     g2.globalAlpha=al; g2.fillStyle='#8FA3BA'; g2.font='400 13px '+FT; if(np) g2.fillText('em roxo: prioritários', x+20, y+h-10);
     g2.restore(); };
   /* números grandes ao lado da maquete (visão geral) */
   var resumo=function(al){ var x=W-PW-18, y=20, h=H-40; g2.save(); g2.globalAlpha=al; g2.fillStyle='rgba(8,19,35,.92)'; rr(x,y,PW,h,16); g2.fill(); g2.textBaseline='alphabetic';
     g2.fillStyle='#AFC1D6'; g2.font='700 16px '+FT; g2.fillText(D.lbl||'MOTORES ATIVOS', x+28, y+44); g2.fillStyle='#fff'; g2.font='800 54px '+FT; g2.fillText(String(D.k.tot), x+28, y+100);
-    var it=[[C.inst, D.k.inst, 'instalados', D.k.pinst], [C.and, D.k.and, 'em andamento'], [C.no, D.k.ni, 'não iniciados']], yy=y+130;
+    var it=[[C.inst, D.k.inst, 'instalados', D.k.pinst], [C.and, D.k.and, 'em andamento'], [C.no, D.k.ni, 'não iniciados']].filter(function(z,i){ return !i || +z[1]; }), yy=y+130;
     it.forEach(function(z){ g2.fillStyle='rgba(255,255,255,.06)'; rr(x+20, yy, PW-40, 118, 14); g2.fill(); g2.fillStyle=z[0]; rr(x+20, yy, 10, 118, 5); g2.fill();
       g2.font='800 72px '+FT; g2.fillText(String(z[1]), x+48, yy+84); var nw=g2.measureText(String(z[1])).width; g2.fillStyle='#fff'; g2.font='700 26px '+FT; g2.fillText(z[2], x+64+nw, yy+72);
       if(z[3]!=null){ g2.fillStyle='#C3D1E2'; g2.font='700 24px '+FT; var pc=z[3]+'%'; g2.fillText(pc, x+PW-40-g2.measureText(pc).width, yy+72); } yy+=134; });
@@ -1435,7 +1436,7 @@ window.__m3RelAv=async function(P, sink, O){ O=O||{}; var base=0, FPS=20, ini=O.
   return {N:base, marcas:marcas, fps:FPS}; };
 /* 21/12 (dona: "voltar e adiantar"): o vídeo é gravado na hora (dados atuais) e tocado num player de verdade; fica guardado na memória enquanto os dados não mudarem */
 var M3_RELAV_CACHE=null;
-function m3RelAvSig(P){ var s='1080|cor-status|areas2312|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
+function m3RelAvSig(P){ var s='1080|cor-status|areas2312b|sem0|selo|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
 window.__m3RelAvGrava=async function(P, prog, stop){ if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined') throw new Error('este navegador não grava vídeo — use o Chrome ou o Edge');
   var cod=null, BR=9000000;  /* 22/12 (dona: embaçado): 1,5 → 5 Mbps */ for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1920,height:1080,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
   var MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href), err=null;
