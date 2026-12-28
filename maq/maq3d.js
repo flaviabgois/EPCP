@@ -666,6 +666,10 @@ function m3EscSet(e){ try{ m3RelAv((e||'maq')==='rel'); }catch(_r){} try{ if(M3.
   if(M3.esc!=='il' && M3.il && !M3.entrega) m3IlSet(false);
   if(M3.esc!=='eq' && M3.cls) m3ClsSet(''); if(M3.esc!=='eq'){ m3CabShow(''); if(M3.cabAll) m3CabAll(false); }
   if(M3.esc!=='ccm' && M3.mode==='av'){ M3.mode='proc'; try{ m3Ui(); m3Mats(); m3Paint(); }catch(e){} }
+  /* 28/12 (dona): Comissionamento sempre no Avanço, com o avanço por área junto (sem os botões Processo/Avanço, Avanço por área e Painel de áreas) */
+  if(M3.esc==='ccm'){ if(!w.classList.contains('m3-areaon')){ w.classList.add('m3-areaon'); M3.areaAuto=true; } if(M3.mode!=='av'){ M3.mode='av'; try{ m3Ui(); if(M3.ok){ m3Mats(); m3Paint(); m3Flows(); } }catch(e){} }
+    try{ if(M3.X.sideOn && M3.X.sideOn()){ var sb=w.querySelector('[data-m3side]'); if(sb) sb.click(); } }catch(e){} }
+  else if(M3.areaAuto){ w.classList.remove('m3-areaon'); M3.areaAuto=false; }
   var nt=w.querySelector('.m3-escnt'); if(nt) nt.remove();
   if(M3.esc==='il' && !M3.il) m3IlSet(true);
   if(M3.esc==='eq' && !M3.cls) m3ClsSet('*');
