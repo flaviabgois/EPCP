@@ -598,7 +598,7 @@ function m3BufPlay(dc, dg, cb, BT, stop, onFrame){
   var fmt=function(i){ var t=Math.floor(i/FPS); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
   var fimEv=function(){};
   var ir=function(i){ cur=Math.max(base, Math.min(F.length-1, i)); if(cur<0) cur=0; mostra(cur); last=performance.now(); };
-  var mostra=function(i){ var b=F[i]; if(!b) return; createImageBitmap(b).then(function(bm){ dg.drawImage(bm,0,0,dc.width,dc.height); try{ bm.close(); }catch(e){} }).catch(function(){}); lb.textContent=fmt(i)+(fim?' / '+fmt(F.length):' · montando…'); bar.min=base; bar.max=Math.max(0,F.length-1); bar.value=i; if(onFrame) onFrame(K[i]); };
+  var mostra=function(i){ var b=F[i]; if(!b) return; createImageBitmap(b).then(function(bm){ dg.drawImage(bm,0,0,dc.width,dc.height); dc._pronto=true; try{ bm.close(); }catch(e){} }).catch(function(){}); lb.textContent=fmt(i)+(fim?' / '+fmt(F.length):' · montando…'); bar.min=base; bar.max=Math.max(0,F.length-1); bar.value=i; if(onFrame) onFrame(K[i]); };
   var setP=function(b){ pausa=!!b; bp.textContent=pausa?'▶ Continuar':'⏸ Pausar'; };
   bv.onclick=function(){ ir(cur-10*FPS); }; ba.onclick=function(){ ir(cur+10*FPS); }; bp.onclick=function(){ if(fim && cur>=F.length-1){ ir(base); setP(false); return; } setP(!pausa); };
   bar.oninput=function(){ ir(+bar.value); }; dc.style.cursor='pointer'; dc.onclick=bp.onclick;
@@ -1191,9 +1191,9 @@ async function m3SnapPrep(){ var T=M3.T, sv={ent:!!M3.entrega, il:!!M3.il, dia:M
   try{ (M3.ilObj||[]).forEach(function(o){ var m=o.material; if(m&&m.color&&m.color.getHexString()==='8e1f21'){ m.color.set('#E04343'); if(o.isPoints) m.size=6; } }); }catch(e){}
   M3.R.clippingPlanes=[new T.Plane(new T.Vector3(0,0,-1),-70)];
   return {sv:sv, A:A}; }
-async function m3SnapDone(sv){ try{ M3.R.clippingPlanes=[]; }catch(e){} M3.snapBusy=false; try{ m3Resize(); }catch(e){}
+async function m3SnapDone(sv){ try{ M3.R.clippingPlanes=[]; }catch(e){} try{ m3Resize(); }catch(e){}
   try{ M3.ilAll=false; await m3IlSet(false); M3.ilDia=sv.dia; M3.ilCirc=sv.circ; M3.ilSelP=sv.selP;
-    if(sv.ent) m3Entrega(true); else if(sv.il){ await m3IlSet(true); } else if(sv.cls){ m3ClsSet(sv.cls); } }catch(e){ console.error(e); } }
+    if(sv.ent) m3Entrega(true); else if(sv.il){ await m3IlSet(true); } else if(sv.cls){ m3ClsSet(sv.cls); } }catch(e){ console.error(e); } M3.snapBusy=false; }  /* 28/12: só libera depois de restaurar (a próxima gravação não pega a iluminação no meio) */
 function m3SnapRender(W,H,th,r,el){ var T=M3.T, R=M3.R, cam=M3.cam, tg=new T.Vector3(M3_SNAP.tg[0],M3_SNAP.tg[1],M3_SNAP.tg[2]), ph=M3_SNAP.ph;
   if(R.domElement.width!==W||R.domElement.height!==H) R.setSize(W,H,false); cam.aspect=W/H; cam.clearViewOffset(); cam.updateProjectionMatrix();
   if(el) cam.position.set(tg.x+el[0]*Math.sin(th), tg.y+el[2], tg.z+el[1]*Math.cos(th)); /* volta em elipse por fora (a unidade é comprida): não entra no pipe-rack */
@@ -1317,6 +1317,8 @@ window.__m3VidIl=async function(AR, O){ window.__m3Motivo=''; if(typeof O==='num
 window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280, H=O.H||720, FPS=O.fps||25, PW=460;
   M3.snapBusy=true; M3.introDone=true; try{ clearTimeout(M3.introT); m3StopTour(); }catch(e){}
   if(M3.entrega){ M3.entrega=false; if(M3.enM) M3.enM.visible=false; }
+  /* 28/12 (dona: "nos equipamentos está com a iluminação… iluminação é à parte"): motores e equipamentos sem a iluminação acesa — volta como estava no fim */
+  var ilSv=null; if(M3.il){ ilSv={dia:M3.ilDia, circ:M3.ilCirc, selP:M3.ilSelP}; try{ M3.ilAll=false; await m3IlSet(false); }catch(e){ console.error(e); } }
   var EQ=!!D.eq; m3ClsSet(EQ?'':'PPU-INSTAL-MOTOR');
   var FT='"Liberation Sans", Arial, sans-serif';
   var rows=D.rows, byT={}; rows.forEach(function(r){ byT[r.t]=r; });
@@ -1327,6 +1329,8 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
   /* malhas de destaque: todos os motores cinza + o grupo colorido */
   var geo=EQ?new T.BoxGeometry(1,1,1):m3MotorGeo(), q=new T.Matrix4(), col=new T.Color(), qv=new T.Vector3(), qs=new T.Vector3(), qq=new T.Quaternion();
   var boxMat=function(q,t,p){ var s=p.s, k=function(x){ return Math.max(0.7, Math.min(4.5, x||1)); }; var hy=k(s[1])+0.15; qv.set(p.c[0],p.c[1]-(s[1]||1)/2+hy/2,p.c[2]); qs.set(k(s[0])+0.15,hy,k(s[2])+0.15); q.compose(qv,qq,qs); };
+  /* 28/12 (dona: "ainda tem motor q não aparece"): o anel e o TAG ficam onde o motor/equipamento é desenhado — antes, com a caixa grande (ex.: "junto de C-12001A"), o anel ficava metros acima do motor, vazio */
+  Object.keys(POS).forEach(function(t){ var p=POS[t]; if(!p||!p.c||!p.s) return; try{ if(EQ){ var hy=Math.max(0.7, Math.min(4.5, p.s[1]||1))+0.15; p.rc=[p.c[0], p.c[1]-(p.s[1]||1)/2+hy/2, p.c[2]]; } else { var mq=new T.Matrix4(), mv=new T.Vector3(); m3MotorMat(mq, t, p); mv.setFromMatrixPosition(mq); p.rc=[mv.x, mv.y, mv.z]; } }catch(e){} });
   /* 21/12 (dona: "painel flutuando"): equipamentos com profundidade (o que está atrás/embaixo de estrutura fica escondido), uma sombra fraca por cima para não sumir e uma base escura no chão do equipamento */
   var mkEq=function(list, colorOf){ var grp=new T.Group(), n=Math.max(1,list.length), qb=new T.Matrix4(), pv=new T.Vector3(), ps=new T.Vector3(), id=new T.Quaternion();
     var sol=new T.InstancedMesh(geo.clone(), new T.MeshLambertMaterial({color:0xffffff, emissive:0x222222}), n), fan=new T.InstancedMesh(geo.clone(), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.28, depthTest:false, depthWrite:false}), n), bas=new T.InstancedMesh(geo.clone(), new T.MeshBasicMaterial({color:0x0b1626}), n);
@@ -1424,7 +1428,7 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
       g2.font='800 72px '+FT; g2.fillText(String(z[1]), x+48, yy+84); var nw=g2.measureText(String(z[1])).width; g2.fillStyle='#fff'; g2.font='700 26px '+FT; g2.fillText(z[2], x+64+nw, yy+72);
       if(z[3]!=null){ g2.fillStyle='#C3D1E2'; g2.font='700 24px '+FT; var pc=z[3]+'%'; g2.fillText(pc, x+PW-40-g2.measureText(pc).width, yy+72); } yy+=134; });
     g2.fillStyle='#FCA5A5'; g2.font='800 24px '+FT; g2.fillText('faltam '+D.k.falta+(D.eq?' para concluir':' para instalar'), x+28, yy+28); g2.restore(); };
-  var aneis=function(g, al, t, LST){ g2.save(); var LB=[]; (LST||g.P).forEach(function(tag,i){ var p=POS[tag].c; v.set(p[0],p[1],p[2]).project(cam); if(v.z>1) return; var sx=(v.x+1)/2*W, sy=(1-v.y)/2*H; if(sx<0||sx>W-PW-20||sy<0||sy>H) return;
+  var aneis=function(g, al, t, LST){ g2.save(); var LB=[]; (LST||g.P).forEach(function(tag,i){ var p=POS[tag].rc||POS[tag].c; v.set(p[0],p[1],p[2]).project(cam); if(v.z>1) return; var sx=(v.x+1)/2*W, sy=(1-v.y)/2*H; if(sx<0||sx>W-PW-20||sy<0||sy>H) return;
       var d=cam.position.distanceTo(new T.Vector3(p[0],p[1],p[2])), rad=Math.max(14, Math.min(60, 700/d)), pr=byT[tag].p, ap=Math.min(1, Math.max(0,(t-0.3-i*0.04)*3))*al; if(ap<=0) return;
       var pulse=1+0.12*Math.sin(t*5+i); var cr=stCor(byT[tag], g), sc=(EQ && byT[tag].and!=null && g.k!=='instP')?cr:(pr?'#C084FC':g.cor); g2.globalAlpha=ap; g2.lineWidth=pr?4:3; g2.strokeStyle=sc; g2.beginPath(); g2.arc(sx,sy,rad*pulse,0,7); g2.stroke();
       if(pr && sc!=='#C084FC'){ g2.strokeStyle='#C084FC'; g2.globalAlpha=ap*0.9; } else g2.globalAlpha=ap*0.35; g2.lineWidth=pr?5:8; g2.beginPath(); g2.arc(sx,sy,rad*pulse+5,0,7); g2.stroke();
@@ -1465,7 +1469,7 @@ window.__m3MotVid=async function(D, FRAME, O){ O=O||{}; var T=M3.T, W=O.W||1280,
     if(sg.k==='fim'){ var a2=Math.min(1,u*3); titulo(D.titulo, D.fim, a2); resumo(a2); }
     if(O.stop && O.stop()) break;
     await FRAME(cv, i, N); }
-  } finally { setShow(null); [GRAY].concat(G.map(function(x){ return x.m; })).forEach(function(m){ try{ M3.S.remove(m); m.traverse(function(o){ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); }catch(e){} }); try{ cam.clearViewOffset(); cam.updateProjectionMatrix(); }catch(e){} try{ R.clippingPlanes=[]; }catch(e){} M3.snapBusy=false; }
+  } finally { setShow(null); [GRAY].concat(G.map(function(x){ return x.m; })).forEach(function(m){ try{ M3.S.remove(m); m.traverse(function(o){ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); }catch(e){} }); try{ cam.clearViewOffset(); cam.updateProjectionMatrix(); }catch(e){} try{ R.clippingPlanes=[]; }catch(e){} if(ilSv && !M3.il){ try{ M3.ilDia=ilSv.dia; M3.ilCirc=ilSv.circ; M3.ilSelP=ilSv.selP; await m3IlSet(true); }catch(e){ console.error(e); } } M3.snapBusy=false; }
   return {N:N, dur:DUR}; };
 /* 21/12 (dona): Relatórios de avanço — Equipamentos → Motores → Iluminação, sempre com os dados atuais da plataforma (window.__relAvDados). sink(canvas, iGlobal, parte, i, n) recebe cada quadro: na tela (ao vivo) ou no gravador (HTML) */
 var M3_RELAV_GERAL={tg:[150,18,-155], th:1.0, r:285, ph:0.85};
@@ -1478,7 +1482,7 @@ window.__m3RelAv=async function(P, sink, O){ O=O||{}; var base=0, FPS=20, ini=O.
   return {N:base, marcas:marcas, fps:FPS}; };
 /* 21/12 (dona: "voltar e adiantar"): o vídeo é gravado na hora (dados atuais) e tocado num player de verdade; fica guardado na memória enquanto os dados não mudarem */
 var M3_RELAV_CACHE=null;
-function m3RelAvSig(P){ var s='1080|cor-status|areas2312b|sem0|selo|forno2812|desc3c|lbl2812b|km1|lado|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
+function m3RelAvSig(P){ var s='1080|cor-status|areas2312b|sem0|selo|forno2812|desc3c|lbl2812b|km1|lado|rc|semil|'+JSON.stringify(P), h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return s.length+':'+h; }
 window.__m3RelAvGrava=async function(P, prog, stop){ if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined') throw new Error('este navegador não grava vídeo — use o Chrome ou o Edge');
   var cod=null, BR=9000000;  /* 22/12 (dona: embaçado): 1,5 → 5 Mbps */ for(var c of ['avc1.640028','avc1.4d0028','avc1.42001f']){ try{ if((await VideoEncoder.isConfigSupported({codec:c,width:1920,height:1080,bitrate:BR,framerate:20})).supported){ cod=c; break; } }catch(e){} } if(!cod) throw new Error('este navegador não grava vídeo H.264');
   var MX=await import(new URL('maq/mp4mux.js?v=1', document.baseURI).href), err=null;
